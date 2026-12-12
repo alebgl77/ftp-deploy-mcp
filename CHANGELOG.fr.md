@@ -9,6 +9,12 @@ et le projet suit le [versionnement sémantique](https://semver.org/lang/fr/spec
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-12
+
+### Corrigé
+
+- La publication npm de la version 0.3.3 a été interrompue avant envoi. Le verrouillage inclut désormais les versions de nan (2.30.0) et string_decoder (1.4.0) installées par npm. Le code du serveur reste identique à celui du tag v0.3.3.
+
 ## [0.3.3] - 2026-12-12
 
 ### Ajouté

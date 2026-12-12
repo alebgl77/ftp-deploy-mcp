@@ -127,6 +127,10 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
+      - name: Capture the clean source before installing dependencies
+        id: snapshot
+        run: node scripts/release-artifact.mjs snapshot "$RUNNER_TEMP/source-inventory.json" --source-root "$GITHUB_WORKSPACE" --source-only
+
       - run: npm ci --ignore-scripts
 
       - name: Record qualified release toolchain versions
@@ -167,3 +171,11 @@ jobs:
         run: |
           npm pack --dry-run --ignore-scripts --json > "$RUNNER_TEMP/npm-pack.json"
           node --input-type=module -e "import{readFileSync}from'node:fs';import{validatePack}from'./scripts/release-artifact.mjs';import{readRelease}from'./scripts/release-gate.mjs';validatePack(JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/npm-pack.json','utf8')),readRelease(process.cwd(),undefined,{sourceOnly:true}).release)"
+
+      - name: Check the fresh npm install against the source lock before tagging
+        env:
+          INVENTORY_SHA256: ${{ steps.snapshot.outputs.inventory-sha256 }}
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/preflight" --ignore-scripts --omit=dev --no-audit --no-fund --registry=https://registry.npmjs.org "$RUNNER_TEMP"/ftp-deploy-mcp-*.tgz
+          node scripts/release-graph.mjs --source-only --source-root "$GITHUB_WORKSPACE" --inventory "$RUNNER_TEMP/source-inventory.json" --inventory-sha256 "$INVENTORY_SHA256" --product-root "$RUNNER_TEMP/preflight/node_modules/ftp-deploy-mcp" --install-root "$RUNNER_TEMP/preflight"

@@ -41,28 +41,28 @@ remplacer les deux commandes npm. Relisez chaque serveur généré avant la prem
 connexion.
 
 <details>
-<summary>Installer les sources du tag v0.3.3 avec les versions de dépendances verrouillées</summary>
+<summary>Installer les sources du tag v0.3.4 avec les versions de dépendances verrouillées</summary>
 
-Pour installer les sources de la v0.3.3 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
+Pour installer les sources de la v0.3.4 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
 
 ```sh
-git clone --branch v0.3.3 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.3
-cd ftp-deploy-mcp-0.3.3
+git clone --branch v0.3.4 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.4
+cd ftp-deploy-mcp-0.3.4
 npm ci --omit=dev --ignore-scripts
 npm run setup
 ```
 
 GitHub propose aussi les sources du tag aux formats ZIP et tar.gz sur la
-[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.3).
+[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4).
 Le paquet npm suit les règles de résolution de npm. Le [guide de publication](./docs/RELEASE.fr.md) détaille chaque distribution et ses vérifications.
 
 </details>
 
-> **Disponibilité :** vérifiez la version **0.3.3** sur
-> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.3) et dans le
-> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.3).
-> Utilisez `npx -y ftp-deploy-mcp@0.3.3` pour cette version. La
-> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.3)
+> **Disponibilité :** vérifiez la version **0.3.4** sur
+> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.4) et dans le
+> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4).
+> Utilisez `npx -y ftp-deploy-mcp@0.3.4` pour cette version. La
+> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4)
 > est une distribution source distincte ; `main` peut contenir des changements ultérieurs.
 > La visibilité au registre établit la disponibilité, pas une résolution de dépendances
 > verrouillée ni la qualification d'un autre commit. Voir le [guide de publication](./docs/RELEASE.fr.md).
@@ -82,7 +82,7 @@ historique n'a ni transaction ni retour arrière.
 </div>
 
 Explorez les schémas d'architecture de base et durable optionnelle et les scénarios illustratifs
-dans le [guide HTML interactif bilingue](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/site/index.html).
+dans le [guide HTML interactif bilingue](https://alebgl77.github.io/ftp-deploy-mcp/?lang=fr).
 Le guide et ses instructions
 de reconstruction en [anglais](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/site/README.md) et en
 [français](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/site/README.fr.md) se trouvent dans le dépôt, hors du paquet
@@ -107,6 +107,20 @@ La direction visuelle a été explorée avec ChatGPT Image ; les visuels finaux 
 README sont rendus de façon déterministe. Leur
 [provenance et leurs prompts exacts](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/assets/provenance/README.fr.md)
 documentent leur rôle illustratif ; ils ne constituent pas une certification.
+
+### Mesures SFTP en local
+
+Avec le même catalogue synthétique de 1 037 138 octets, la compression réduit le trafic SSH de 86 % sur un fichier JSONL. La durée médiane augmente de 37 % en local. Laissez cette option désactivée par défaut et testez-la sur votre liaison avant de l’activer.
+
+| Charge | Octets SSH sans / avec compression | Durée médiane sans / avec |
+|---|---:|---:|
+| JSONL | 2 098 344 / 292 344 | 152 / 208 ms |
+| gzip | 291 168 / 243 028 | 69 / 98 ms |
+| JSONL × 32 fragments | 2 472 520 / 495 696 | 1 604 / 1 487 ms |
+
+Six essais par mode après échauffement, ordre alterné, Windows x64, Node 22.23.5. Le compteur inclut les deux sens du transfert vérifié, hors connexion initiale. Les temps sur les 32 fichiers varient fortement. Les résultats portent sur le code SFTP du tag v0.3.3.
+
+[node scripts/benchmark-sftp.mjs](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/scripts/benchmark-sftp.mjs) · [Mesures brutes](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/scripts/benchmark-sftp.win32.json)
 
 ## Documentation
 
@@ -456,7 +470,7 @@ autres clients acceptent la même commande et les mêmes arguments dans leurs
 réglages MCP.
 
 Le paquet npm publié peut être lancé à la place avec
-`npx -y ftp-deploy-mcp@0.3.3`. Vérifiez la version exacte avant une mise à jour ;
+`npx -y ftp-deploy-mcp@0.3.4`. Vérifiez la version exacte avant une mise à jour ;
 l'épingler ne fige pas aussi la résolution des dépendances transitives par npm.
 
 ## Import FileZilla et diagnostic
@@ -473,7 +487,7 @@ chaque avertissement de transport ou de racine FTP/FTPS avant la connexion.
 
 ## Migration de v0.1 vers v0.2
 
-Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.3.3.
+Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.3.4.
 Les étapes ci-dessous décrivent les changements de sécurité introduits après v0.1 ;
 elles n'exigent ni republication ni déplacement d'un tag existant.
 
