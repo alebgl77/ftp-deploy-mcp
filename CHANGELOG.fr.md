@@ -9,8 +9,20 @@ et le projet suit le [versionnement sémantique](https://semver.org/lang/fr/spec
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-12
+
+### Ajouté
+
+- L’option `"sftpCompression": true` demande une compression SSH après
+  authentification pour le serveur SFTP concerné (#26). Si le serveur ne la
+  propose pas, le transfert continue sans compression. Le choix reste facultatif
+  et ne nécessite ni shell distant ni extraction d’archive.
+
 ### Modifié
 
+- Réduire le travail au démarrage de la CLI et étendre les identifiants du
+  stockage d’état à 64 bits. Mettre à jour basic-ftp vers 6.2.4 et les outils
+  de qualification du projet.
 - Aligner les documents anglais et français sur la version 0.3.2 publiée sur
   GitHub, npm et le registre MCP officiel, avec liens de version exacte et
   qualification distincte des prochaines releases. Les anciens candidats refusés

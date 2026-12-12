@@ -41,28 +41,28 @@ remplacer les deux commandes npm. Relisez chaque serveur généré avant la prem
 connexion.
 
 <details>
-<summary>Installer les sources du tag v0.3.2 avec les versions de dépendances verrouillées</summary>
+<summary>Installer les sources du tag v0.3.3 avec les versions de dépendances verrouillées</summary>
 
-Pour installer les sources de la v0.3.2 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
+Pour installer les sources de la v0.3.3 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
 
 ```sh
-git clone --branch v0.3.2 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.2
-cd ftp-deploy-mcp-0.3.2
+git clone --branch v0.3.3 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.3
+cd ftp-deploy-mcp-0.3.3
 npm ci --omit=dev --ignore-scripts
 npm run setup
 ```
 
 GitHub propose aussi les sources du tag aux formats ZIP et tar.gz sur la
-[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.2).
+[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.3).
 Le paquet npm suit les règles de résolution de npm. Le [guide de publication](./docs/RELEASE.fr.md) détaille chaque distribution et ses vérifications.
 
 </details>
 
-> **Disponibilité :** la version **0.3.2** est publiée sur
-> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.2) et dans le
-> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.2).
-> Utilisez `npx -y ftp-deploy-mcp@0.3.2` pour cette version. La
-> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.2)
+> **Disponibilité :** vérifiez la version **0.3.3** sur
+> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.3) et dans le
+> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.3).
+> Utilisez `npx -y ftp-deploy-mcp@0.3.3` pour cette version. La
+> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.3)
 > est une distribution source distincte ; `main` peut contenir des changements ultérieurs.
 > La visibilité au registre établit la disponibilité, pas une résolution de dépendances
 > verrouillée ni la qualification d'un autre commit. Voir le [guide de publication](./docs/RELEASE.fr.md).
@@ -237,6 +237,7 @@ base64 sans remplissage.
 | `privateKeyPath` / `passphrase` | SFTP | Chemin de clé SSH et passphrase optionnelle. `~` est étendu. Ces champs authentifient l'utilisateur, pas le serveur. |
 | `localRoot` | tous | Requis pour upload, deploy et download. Doit se résoudre en dossier local absolu existant ; `~` est accepté. Les chemins relatifs et les sorties par lien/jonction sont refusés. Un chemin d'outil absolu doit lui aussi rester à l'intérieur. |
 | `root` | tous | Racine distante, `/` par défaut. SFTP utilise realpath/lstat. FTP/FTPS exigent un chroot serveur pour une frontière fiable. |
+| `sftpCompression` | SFTP | Compression SSH facultative après authentification (`"sftpCompression": true`). Repli sans compression si indisponible. Utile pour le texte sur un lien limité. Coût CPU supplémentaire, peu de gain sur les images et archives déjà compressées. |
 | `hostKeySha256` | SFTP | Empreinte obligatoire, chaîne ou tableau non vide. Format : `SHA256:<43 caractères base64 sans remplissage>`. Incompatible avec `allowUnknownHostKey`. |
 | `allowUnknownHostKey` | SFTP | Dérogation de compatibilité urgente. `true` accepte une identité serveur non vérifiée et affiche un avertissement. |
 | `readOnly` | tous | Bloque upload, deploy, mkdir, rename et delete. Le dry-run de deploy reste possible. |
@@ -455,7 +456,7 @@ autres clients acceptent la même commande et les mêmes arguments dans leurs
 réglages MCP.
 
 Le paquet npm publié peut être lancé à la place avec
-`npx -y ftp-deploy-mcp@0.3.2`. Vérifiez la version exacte avant une mise à jour ;
+`npx -y ftp-deploy-mcp@0.3.3`. Vérifiez la version exacte avant une mise à jour ;
 l'épingler ne fige pas aussi la résolution des dépendances transitives par npm.
 
 ## Import FileZilla et diagnostic
@@ -472,7 +473,7 @@ chaque avertissement de transport ou de racine FTP/FTPS avant la connexion.
 
 ## Migration de v0.1 vers v0.2
 
-Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.3.2 publiée.
+Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.3.3.
 Les étapes ci-dessous décrivent les changements de sécurité introduits après v0.1 ;
 elles n'exigent ni republication ni déplacement d'un tag existant.
 

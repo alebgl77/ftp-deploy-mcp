@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ssh2 from "ssh2";
 import { connect as connectSftp } from "../src/adapters/sftp.js";
+import { loadConfig, normalizeServer } from "../src/config.js";
 import { startSftpServer } from "./sftp-server.js";
 import { createOperation } from "../src/operations.js";
 import { isAppError } from "../src/errors.js";
@@ -373,6 +374,54 @@ function clientKey(dir, name) {
   const privateKeyPath = path.join(dir, `${name}.pem`);
   fs.writeFileSync(privateKeyPath, privateKey, { mode: 0o600 });
   return { privateKeyPath, publicKey: `${parsed.type} ${parsed.getPublicSSH().toString("base64")}` };
+}
+
+test("sftpCompression accepts only booleans on SFTP servers", (t) => {
+  const file = path.join(scratch(t), "config.json");
+  for (const [protocol, sftpCompression] of [["ftp", true], ["ftps", false], ["sftp", "true"], ["sftp", 1]]) {
+    const server = { protocol, host: "localhost", user: "fixture", password: "fixture", sftpCompression };
+    fs.writeFileSync(file, JSON.stringify({ servers: { test: server } }));
+    assert.match(loadConfig(file).error, /sftpCompression/);
+  }
+});
+
+for (const [mode, enabled, compress, expected] of [
+  ["default", undefined, ["none", "zlib@openssh.com"], "none"],
+  ["enabled", true, ["none", "zlib@openssh.com"], "zlib@openssh.com"],
+  ["fallback", true, ["none"], "none"],
+]) {
+  test(`SFTP compression: ${mode}`, { timeout: 20000 }, async (t) => {
+    const dir = scratch(t);
+    const credentials = { user: "fixture", password: "fixture" };
+    const negotiated = [];
+    const server = await startSftpServer({
+      root: path.join(dir, "remote"), ...credentials, algorithms: { compress },
+      onHandshake: ({ cs, sc }) => negotiated.push([cs.compress, sc.compress]),
+    });
+    let adapter;
+    try {
+      adapter = await connectSftp(normalizeServer("fixture", {
+        protocol: "sftp", host: "127.0.0.1", port: server.port, ...credentials,
+        hostKeySha256: server.hostKeySha256, sftpCompression: enabled,
+      }));
+      assert.deepEqual(negotiated, [[expected, expected]]);
+      const payload = Buffer.from("compressible SFTP fixture\n".repeat(4096));
+      const source = path.join(dir, "source.txt");
+      fs.writeFileSync(source, payload);
+      const operation = createOperation();
+      await operation.run(() => uploadVerified({
+        adapter, source, target: "/file.txt", maxBytes: payload.length, operation,
+      }));
+      assert.deepEqual(fs.readFileSync(path.join(dir, "remote", "file.txt")), payload);
+      const read = await adapter.readFile("/file.txt", payload.length + 1);
+      assert.equal(read.truncated, false);
+      assert.deepEqual(read.buffer, payload);
+      assert.equal((await adapter.readFile("/file.txt", 32)).truncated, true);
+    } finally {
+      await adapter?.close();
+      await server.close();
+    }
+  });
 }
 
 for (const mode of ["valid key", "wrong key", "wrong host pin"]) {

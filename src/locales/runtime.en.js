@@ -79,6 +79,7 @@ export default {
   "runtime.config.server.pinType": "server \"{name}\": field \"hostKeySha256\" must be a fingerprint string or a non-empty array",
   "runtime.config.server.pinFormat": "server \"{name}\": field \"hostKeySha256\" entry {index} must use SHA256:<43-character unpadded base64> format",
   "runtime.config.server.unknownKeyProtocol": "server \"{name}\": field \"allowUnknownHostKey\" is only valid for sftp",
+  "runtime.config.server.compressionProtocol": "server \"{name}\": field \"sftpCompression\" is only valid for sftp",
   "runtime.config.server.pinConflict": "server \"{name}\": fields \"allowUnknownHostKey\" and \"hostKeySha256\" cannot be used together",
   "runtime.config.server.unsafeRootProtocol": "server \"{name}\": field \"allowUnsafeRemoteRoot\" is only valid for ftp or ftps",
   "runtime.config.envelope.object": "config root must be a JSON object with a `servers` field",

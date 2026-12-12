@@ -141,6 +141,7 @@ function validateServer(name, s) {
     "implicitTLS",
     "allowInsecure",
     "allowUnknownHostKey",
+    "sftpCompression",
     "allowUnsafeRemoteRoot",
   ]) {
     if (s[flag] !== undefined && typeof s[flag] !== "boolean") {
@@ -160,6 +161,9 @@ function validateServer(name, s) {
     if (badIndex !== -1) {
       return appError("CONFIG_INVALID", "runtime.config.server.pinFormat", { name, index: badIndex + 1 });
     }
+  }
+  if (s.sftpCompression !== undefined && protocol !== "sftp") {
+    return appError("CONFIG_INVALID", "runtime.config.server.compressionProtocol", { name });
   }
   if (s.allowUnknownHostKey !== undefined && protocol !== "sftp") {
     return appError("CONFIG_INVALID", "runtime.config.server.unknownKeyProtocol", { name });
@@ -319,6 +323,7 @@ export function normalizeServer(name, s) {
           ? [...s.hostKeySha256]
           : [],
     allowUnknownHostKey: s.allowUnknownHostKey === true,
+    sftpCompression: s.sftpCompression === true,
     allowUnsafeRemoteRoot: s.allowUnsafeRemoteRoot === true,
   };
 }

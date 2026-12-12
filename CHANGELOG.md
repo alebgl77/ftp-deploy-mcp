@@ -9,8 +9,18 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-12
+
+### Added
+
+- Set `"sftpCompression": true` on an SFTP server to request SSH compression
+  after authentication (#26). The client falls back to uncompressed transfers
+  when unsupported. This is opt-in and needs no remote shell or archive extraction.
+
 ### Changed
 
+- Reduce CLI startup work, extend state storage identifiers to 64 bits and
+  update basic-ftp to 6.2.4 alongside development tooling.
 - Align English and French documentation with the published GitHub, npm and
   Official MCP Registry version 0.3.2, with exact-version links and separate
   qualification gates for future releases. Historical failed candidates remain
