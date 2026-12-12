@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title desc">
-  <title id="title">ftp-deploy-mcp</title>
-  <desc id="desc">A transfer path crosses a local gate and resolves into a verification mark.</desc>
-  <rect width="256" height="256" rx="16" fill="#101C2C"/>
-  <path d="M56 60 112 34v68l-22 22 22 22v76l-56-26Z" fill="#F4F7FB"/>
-  <path d="m200 60-56-26v68l22 22-22 22v76l56-26Z" fill="#F4F7FB"/>
-  <path d="M24 156h66c20 0 27-34 52-34h36" fill="none" stroke="#22C7D9" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m166 146 21 21 45-55" fill="none" stroke="#34D399" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
