@@ -214,3 +214,64 @@ for (const files of [["TRANSFERS.md"], ["TRANSFERS.fr.md"], ["TRANSFERS.md", "TR
     assert.match(result.stderr, files.length === 1 ? /Missing documentation language pair: docs\/TRANSFERS/ : /docs\/TRANSFERS.md: missing language link/);
   });
 }
+
+test("each scenario renders its own route and keeps uncertain replies distinct from success", () => {
+  const template = readFileSync(path.join(root, "site/guide.template.html"), "utf8");
+  const source = template.slice(template.indexOf("  const scenes ="), template.indexOf("  const initialScenario ="));
+  const data = JSON.parse(readFileSync(path.join(root, "site/project-data.json"), "utf8"));
+  for (const locale of Object.values(data.locales)) {
+    const nodes = new Map();
+    function $(id) {
+      if (!nodes.has(id)) nodes.set(id, {
+        dataset: {}, classList: { toggle() {}, remove() {} },
+        setAttribute(name, value) { this[name] = value; },
+      });
+      return nodes.get(id);
+    }
+    const render = runInNewContext(source + "\nrenderRoute", {
+      $, t: (key) => key, set: (id, value) => { $(id).text = value; },
+    });
+    for (const scenario of locale.scenarios) {
+      for (const step of scenario.steps) {
+        render(step);
+        assert.ok(step.caption);
+        assert.equal($("route-caption").text, step.caption);
+        if (["lost", "unknown", "refuse", "drift"].includes(step.scene)) {
+          assert.equal($("route").dataset.tone, "warning");
+        }
+        if (step.scene === "lost") assert.equal($("remote-wire").dataset.direction, "lost");
+        if (step.scene === "verify") assert.equal($("remote-wire").dataset.direction, "left");
+        if (step.scene === "upload") assert.equal($("remote-wire").dataset.direction, "right");
+        if (["record", "review", "unknown", "refuse"].includes(step.scene)) {
+          assert.equal($("remote-wire").dataset.direction, undefined);
+        }
+      }
+    }
+  }
+});
+
+test("reject mismatched scenario routes and invalid chart scales before writing", (t) => {
+  const f = fixture(t);
+  f.data.locales.en.scenarios[0].steps[0].scene = "lost";
+  f.save();
+  rejected(f, /Immutable locale fact mismatch/);
+  f.data.locales.en.scenarios[0].steps[0].scene = f.data.locales.fr.scenarios[0].steps[0].scene;
+  for (const locale of Object.values(f.data.locales)) locale.comparisons[0].before = 0;
+  f.save();
+  rejected(f, /Comparison bars require positive counts/);
+});
+
+test("both README measurement animations are finite GIFs with accessible links", () => {
+  for (const lang of ["fr", "en"]) {
+    const gif = `transfer-measures-${lang}.gif`;
+    const bytes = readFileSync(path.join(root, "assets", gif));
+    assert.equal(bytes.subarray(0, 6).toString(), "GIF89a");
+    assert.equal(bytes.readUInt16LE(6), 1120);
+    assert.equal(bytes.readUInt16LE(8), 556);
+    assert.ok(bytes.length < 200000 && !bytes.includes("NETSCAPE2.0"));
+    const readme = readFileSync(path.join(root, lang === "en" ? "README.md" : "README.fr.md"), "utf8");
+    const line = readme.split("\n").find((text) => text.includes(gif));
+    assert.ok(line?.includes(`?lang=${lang}#benchmarks`));
+    assert.match(line, /alt="[^"]+LSTAT[^"]+"/);
+  }
+});

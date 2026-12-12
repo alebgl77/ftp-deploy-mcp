@@ -98,7 +98,7 @@ durably acknowledged files; the base `ftp_deploy` tool has no rollback.
 
 </div>
 
-[Play the animated walkthrough (GIF)](https://raw.githubusercontent.com/alebgl77/ftp-deploy-mcp/main/assets/verified-deployment-flow.gif).
+[Simulate a lost reply](https://alebgl77.github.io/ftp-deploy-mcp/?lang=en&scenario=disconnect#flows) · [Play the animated walkthrough (GIF)](https://raw.githubusercontent.com/alebgl77/ftp-deploy-mcp/main/assets/verified-deployment-flow.gif).
 See the [visual system provenance and generation notes](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/assets/provenance/visual-system-2026-10-17.md).
 
 The visual direction was explored with ChatGPT Image; the final README assets
@@ -106,7 +106,13 @@ are rendered deterministically. Their
 [provenance and exact prompts](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/assets/provenance/README.md)
 document their illustrative role; they are not a certification.
 
-### Local SFTP measurements
+### Measured improvements
+
+<a href="https://alebgl77.github.io/ftp-deploy-mcp/?lang=en#benchmarks"><img src="https://raw.githubusercontent.com/alebgl77/ftp-deploy-mcp/main/assets/transfer-measures-en.gif" width="100%" alt="Local measurements. An 8 KiB SFTP read went from 97,488 to 8,193 bytes served. Checks for 32 files fell from 1,888 to 1,248 LSTAT calls. A French listing of 50 files fell from 8,085 to 5,137 JSON bytes in compact mode."></a>
+
+[Explore all three comparisons](https://alebgl77.github.io/ftp-deploy-mcp/?lang=en#benchmarks). The first two compare versions 0.3.4 and 0.4.0 on a local SFTP server. The third compares two responses in 0.4.0 with identical structured data.
+
+#### SSH compression
 
 For a single 1,037,138-byte synthetic JSONL catalog, compression reduced SSH traffic by 86% and increased median loopback time by 37%. Keep it off by default and measure your own link before enabling it.
 
