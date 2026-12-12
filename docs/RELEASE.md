@@ -2,7 +2,7 @@
 
 **English** | [Français](./RELEASE.fr.md)
 
-This guide documents **v0.3.2** and the qualification process for later releases.
+This guide documents **v0.3.3** and the qualification process for later releases.
 Published tags, package versions and artifacts remain immutable. Documentation
 changes on `main` do not update an already published package.
 
@@ -86,13 +86,13 @@ rewriting its tag, date or artifacts. For a new release, use a new reviewed
 version and its actual publication date throughout these gates:
 
 1. Keep `version` in [package.json](../package.json), the root and root-package
-   metadata of `package-lock.json`, and `server.json` aligned (`0.3.2` for the
+   metadata of `package-lock.json`, and `server.json` aligned (`0.3.3` for the
    current release). The source lockfile
    is the sole authoritative lockfile; do not keep a parallel `npm-shrinkwrap.json`.
 2. Set the MCP server's reported version to the same value. Search the source
    and generated metadata for stale release strings; expected historical
    references in the changelog are exempt.
-3. The current paired heading is `## [0.3.2] - 2026-10-17` in
+3. The current paired heading is `## [0.3.3] - 2026-12-12` in
    [CHANGELOG.md](../CHANGELOG.md) and [CHANGELOG.fr.md](../CHANGELOG.fr.md).
    For a new release, add its actual valid calendar date and preserve all
    published history. Do not backdate or rewrite an existing release entry.
@@ -138,12 +138,12 @@ No dependency code is imported by this verifier.
 
 ## Qualify the source installation archive
 
-There are two fixed distributions. A `ftp-deploy-mcp-0.3.2-source.tar.gz` candidate contains
+There are two fixed distributions. A `ftp-deploy-mcp-0.3.3-source.tar.gz` candidate contains
 90 regular files under `package/`, including the source lock. It is an
 installation archive, not the complete repository: tests, maintainer scripts and
 the HTML guide remain in the repository. GitHub's automatic source ZIP/tar
 contains the complete repository. The separate npm archive
-`ftp-deploy-mcp-0.3.2.tgz` contains 89 files and no lockfile.
+`ftp-deploy-mcp-0.3.3.tgz` contains 89 files and no lockfile.
 
 Capture all 90 reviewed source files before installation, tests or packing.
 Keep the portable inventory outside the checkout and retain its original SHA256
@@ -373,9 +373,9 @@ version's exact `v`-prefixed tag and confirm it is not already published.
 7. Verify the public artifact independently:
 
 ```bash
-npm view ftp-deploy-mcp@0.3.2 name version mcpName dist.integrity
-npm view ftp-deploy-mcp@0.3.2 dist.tarball
-npx -y ftp-deploy-mcp@0.3.2 --version
+npm view ftp-deploy-mcp@0.3.3 name version mcpName dist.integrity
+npm view ftp-deploy-mcp@0.3.3 dist.tarball
+npx -y ftp-deploy-mcp@0.3.3 --version
 ```
 
 These verification examples target the existing release; substitute the new
