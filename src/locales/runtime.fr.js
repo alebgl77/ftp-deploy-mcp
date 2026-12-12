@@ -79,6 +79,7 @@ export default {
   "runtime.config.server.pinType": "serveur \"{name}\" : le champ \"hostKeySha256\" doit être une chaîne d’empreinte ou un tableau non vide",
   "runtime.config.server.pinFormat": "serveur \"{name}\" : l’entrée {index} du champ \"hostKeySha256\" doit utiliser le format SHA256:<base64 de 43 caractères sans remplissage>",
   "runtime.config.server.unknownKeyProtocol": "serveur \"{name}\" : le champ \"allowUnknownHostKey\" n’est valide que pour sftp",
+  "runtime.config.server.compressionProtocol": "serveur \"{name}\" : le champ \"sftpCompression\" n’est valide que pour sftp",
   "runtime.config.server.pinConflict": "serveur \"{name}\" : les champs \"allowUnknownHostKey\" et \"hostKeySha256\" ne peuvent pas être utilisés ensemble",
   "runtime.config.server.unsafeRootProtocol": "serveur \"{name}\" : le champ \"allowUnsafeRemoteRoot\" n’est valide que pour ftp ou ftps",
   "runtime.config.envelope.object": "la racine de configuration doit être un objet JSON avec un champ `servers`",

@@ -20,7 +20,7 @@ function virtualNormalize(p) {
   return path.posix.normalize("/" + s);
 }
 
-export function startSftpServer({ root, user, password, publicKey, initialModes = {}, denyChmod = false, ignoreChmod = false, onWrite, realPath }) {
+export function startSftpServer({ root, user, password, publicKey, initialModes = {}, denyChmod = false, ignoreChmod = false, onWrite, realPath, algorithms, onHandshake }) {
   const realRoot = path.resolve(root);
   // Windows cannot represent all POSIX mode bits. Track protocol metadata
   // there; on POSIX every reported mode comes from the real filesystem.
@@ -71,7 +71,8 @@ export function startSftpServer({ root, user, password, publicKey, initialModes 
     const stats = { authenticationAttempts: 0, sftpSessions: 0, publicKeyAuthentications: 0, permissions: [], removes: [], renames: [] };
     const clients = new Set();
 
-    const server = new Server({ hostKeys: [privateKey] }, (client) => {
+    const server = new Server({ hostKeys: [privateKey], algorithms }, (client) => {
+      if (onHandshake) client.on("handshake", onHandshake);
       clients.add(client);
       client.setNoDelay(true);
       client.on("close", () => clients.delete(client));

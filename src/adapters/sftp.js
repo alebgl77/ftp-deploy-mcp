@@ -91,6 +91,10 @@ export async function connect(serverCfg, operation) {
     keepaliveInterval: 10000,
     keepaliveCountMax: 3,
   };
+  if (serverCfg.sftpCompression === true) {
+    // Prefer compression only after authentication. Keep uncompressed peers compatible.
+    connOpts.algorithms = { compress: ["zlib@openssh.com", "none"] };
+  }
   if (expectedHostKeys.length > 0) {
     connOpts.hostVerifier = (rawHostKey) => {
       const observed = crypto.createHash("sha256").update(rawHostKey).digest();
