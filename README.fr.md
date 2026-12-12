@@ -40,31 +40,29 @@ Sous Windows, `install.cmd`, et sous macOS/Linux, `./install.sh`, peuvent
 remplacer les deux commandes npm. Relisez chaque serveur généré avant la première
 connexion.
 
-Les ajouts de la version 0.4.0 décrits ci-dessous sont disponibles dans les sources de cette branche. Les liens suivants permettent d’installer la version publiée 0.3.4.
-
 <details>
-<summary>Installer les sources du tag v0.3.4 avec les versions de dépendances verrouillées</summary>
+<summary>Installer les sources du tag v0.4.0 avec les versions de dépendances verrouillées</summary>
 
-Pour installer les sources de la v0.3.4 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
+Pour installer les sources de la v0.4.0 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
 
 ```sh
-git clone --branch v0.3.4 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.4
-cd ftp-deploy-mcp-0.3.4
+git clone --branch v0.4.0 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.4.0
+cd ftp-deploy-mcp-0.4.0
 npm ci --omit=dev --ignore-scripts
 npm run setup
 ```
 
 GitHub propose aussi les sources du tag aux formats ZIP et tar.gz sur la
-[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4).
+[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0).
 Le paquet npm suit les règles de résolution de npm. Le [guide de publication](./docs/RELEASE.fr.md) détaille chaque distribution et ses vérifications.
 
 </details>
 
-> **Disponibilité :** vérifiez la version **0.3.4** sur
-> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.4) et dans le
-> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4).
-> Utilisez `npx -y ftp-deploy-mcp@0.3.4` pour cette version. La
-> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4)
+> **Disponibilité :** vérifiez la version **0.4.0** sur
+> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.4.0) et dans le
+> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.4.0).
+> Utilisez `npx -y ftp-deploy-mcp@0.4.0` pour cette version. La
+> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0)
 > est une distribution source distincte ; `main` peut contenir des changements ultérieurs.
 > La visibilité au registre établit la disponibilité, pas une résolution de dépendances
 > verrouillée ni la qualification d'un autre commit. Voir le [guide de publication](./docs/RELEASE.fr.md).
@@ -481,7 +479,7 @@ autres clients acceptent la même commande et les mêmes arguments dans leurs
 réglages MCP.
 
 Le paquet npm publié peut être lancé à la place avec
-`npx -y ftp-deploy-mcp@0.3.4`. Vérifiez la version exacte avant une mise à jour ;
+`npx -y ftp-deploy-mcp@0.4.0`. Vérifiez la version exacte avant une mise à jour ;
 l'épingler ne fige pas aussi la résolution des dépendances transitives par npm.
 
 ## Import FileZilla et diagnostic
@@ -498,7 +496,7 @@ chaque avertissement de transport ou de racine FTP/FTPS avant la connexion.
 
 ## Migration de v0.1 vers v0.2
 
-Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.3.4.
+Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.4.0.
 Les étapes ci-dessous décrivent les changements de sécurité introduits après v0.1 ;
 elles n'exigent ni republication ni déplacement d'un tag existant.
 

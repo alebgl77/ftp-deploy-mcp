@@ -3,7 +3,7 @@
 [English](./RELEASE.md) | **Français**
 
 Ce guide décrit la qualification des versions de cette branche. Les liens
-ci-dessous renvoient à la version de référence publiée **v0.3.4**.
+ci-dessous permettent de vérifier chaque distribution de **v0.4.0**.
 Les tags, versions de paquets et artefacts publiés restent immuables. Une
 modification documentaire sur `main` ne met pas à jour un paquet déjà publié.
 
@@ -11,9 +11,9 @@ modification documentaire sur `main` ne met pas à jour un paquet déjà publié
 
 | Canal | Référence de version | Ce que la référence établit |
 |---|---|---|
-| GitHub | [Release v0.3.4](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4) | Tag source publié et fichiers effectivement joints à cette release. |
-| npm | [Métadonnées 0.3.4](https://registry.npmjs.org/ftp-deploy-mcp/0.3.4) | Identité du paquet publié, archive, intégrité SHA512 et métadonnées de provenance. |
-| Registre MCP officiel | [Entrée 0.3.4](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4) | Entrée active du serveur pointant vers npm `ftp-deploy-mcp@0.3.4`. |
+| GitHub | [Release v0.4.0](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0) | Tag source publié et fichiers effectivement joints à cette release. |
+| npm | [Métadonnées 0.4.0](https://registry.npmjs.org/ftp-deploy-mcp/0.4.0) | Identité du paquet publié, archive, intégrité SHA512 et métadonnées de provenance. |
+| Registre MCP officiel | [Entrée 0.4.0](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.4.0) | Entrée active du serveur pointant vers npm `ftp-deploy-mcp@0.4.0`. |
 
 Les publications [npm](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907144787)
 et [MCP](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907717197)
@@ -88,7 +88,7 @@ de sources GitHub est prête.
 
 ## Contrôle des versions et du journal des modifications
 
-Pour revoir v0.3.4 publiée, vérifiez les valeurs existantes ci-dessous sans
+Pour revoir v0.4.0 publiée, vérifiez les valeurs existantes ci-dessous sans
 réécrire son tag, sa date ou ses artefacts. Pour une nouvelle release, utilisez
 partout une nouvelle version revue et sa date réelle de publication :
 
@@ -99,7 +99,7 @@ partout une nouvelle version revue et sa date réelle de publication :
 2. Réglez la version annoncée par le serveur MCP sur la même valeur. Recherchez
    les versions obsolètes dans les sources et les métadonnées générées ;
    les références historiques attendues du journal sont exclues.
-3. Utilisez des titres identiques comme `## [0.3.4] - 2026-12-12` dans
+3. Utilisez des titres identiques comme `## [0.4.0] - 2026-12-12` dans
    [CHANGELOG.md](../CHANGELOG.md) et [CHANGELOG.fr.md](../CHANGELOG.fr.md).
    Pour une nouvelle release, ajoutez sa date réelle valide et conservez tout
    l'historique publié. Ne réécrivez et n'antidatez aucune entrée existante.
@@ -113,7 +113,7 @@ partout une nouvelle version revue et sa date réelle de publication :
    registre MCP officiel uniquement après leurs publications respectives.
 
 Utilisez un commit dédié pour une nouvelle version. Ne déplacez et ne réutilisez
-jamais un tag publié, y compris v0.3.4.
+jamais un tag publié, y compris v0.4.0.
 
 ## Revoir les graphes source et installé
 
@@ -214,7 +214,7 @@ preuve source. Modifier une preuve ou renommer l'archive ne change pas son type.
 Une ancienne tentative de qualification avec npm 10.9.8 a changé dix dépendances
 de production. Conservez ce candidat refusé et ses rapports comme preuves
 historiques de régression ; ils ne décrivent pas la disponibilité actuelle au
-registre. La version v0.3.4 publiée est liée plus haut. Tout nouveau candidat npm
+registre. La version v0.4.0 publiée est liée plus haut. Tout nouveau candidat npm
 doit toujours passer son propre contrôle du graphe installé ; une correspondance
 ne vaut que pour l'environnement et la date testés, sans garantir les futures
 installations npm. Pour inspecter un candidat distinct avec
@@ -341,7 +341,7 @@ fraîche épinglée à l'événement fournit le `server.json` publié.
 
 Pour une nouvelle version, utilisez le commit final qualifié indépendamment et
 revu, attendez sa CI publique complète, puis créez une nouvelle release. Ne
-recréez pas v0.3.4 publiée. Conservez les octets exacts de l'archive source
+recréez pas v0.4.0 publiée. Conservez les octets exacts de l'archive source
 validée pour la nouvelle version. Préparez
 `SHA256SUMS` pour cette archive, le guide HTML bilingue autonome et les preuves
 finales/SBOM ; déposez seulement ces fichiers vérifiés. Publiez des notes EN/FR
@@ -357,7 +357,7 @@ disponibilité dans aucun des deux registres.
 ## Publier sur npm
 
 Cette procédure concerne une **nouvelle version qualifiée**. Ne republiez pas
-`0.3.4`. Après revue de la nouvelle version dans `package.json`, définissez
+`0.4.0`. Après revue de la nouvelle version dans `package.json`, définissez
 `release_tag` comme son tag exact préfixé par `v` et vérifiez son absence de publication.
 
 1. Examinez le workflow préparé et confirmez que son déclencheur correspond
@@ -394,9 +394,9 @@ Cette procédure concerne une **nouvelle version qualifiée**. Ne republiez pas
 7. Vérifiez indépendamment l'artefact public :
 
 ```bash
-npm view ftp-deploy-mcp@0.3.4 name version mcpName dist.integrity
-npm view ftp-deploy-mcp@0.3.4 dist.tarball
-npx -y ftp-deploy-mcp@0.3.4 --version
+npm view ftp-deploy-mcp@0.4.0 name version mcpName dist.integrity
+npm view ftp-deploy-mcp@0.4.0 dist.tarball
+npx -y ftp-deploy-mcp@0.4.0 --version
 ```
 
 Ces exemples de vérification visent la release existante ; remplacez la version
@@ -410,7 +410,7 @@ correspondante du journal. Ne déplacez ni ne réutilisez un tag publié.
 
 ## Publier sur le registre MCP
 
-La version 0.3.4 figure déjà dans le registre MCP officiel. Pour une nouvelle
+La version 0.4.0 figure déjà dans le registre MCP officiel. Pour une nouvelle
 version, ne publiez qu'après qualification distincte de npm, y compris le graphe
 installé. Le workflow MCP télécharge et vérifie à nouveau l’archive npm publiée.
 

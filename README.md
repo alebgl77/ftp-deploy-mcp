@@ -40,31 +40,29 @@ Windows users can run `install.cmd` and macOS/Linux users can run
 `./install.sh` instead of the two npm commands. Review every generated server entry before
 the first connection.
 
-The 0.4.0 features described below are available from this branch. The following links install the published 0.3.4 version.
-
 <details>
-<summary>Install the tagged v0.3.4 source with its lockfile</summary>
+<summary>Install the tagged v0.4.0 source with its lockfile</summary>
 
-To install the source used for v0.3.4 in a fresh directory, clone the tag and use its committed lockfile.
+To install the source used for v0.4.0 in a fresh directory, clone the tag and use its committed lockfile.
 
 ```sh
-git clone --branch v0.3.4 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.4
-cd ftp-deploy-mcp-0.3.4
+git clone --branch v0.4.0 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.4.0
+cd ftp-deploy-mcp-0.4.0
 npm ci --omit=dev --ignore-scripts
 npm run setup
 ```
 
 GitHub also offers the tagged repository as a source ZIP or tarball on the
-[release page](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4).
+[release page](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0).
 The npm package uses npm's dependency resolution. See the [release guide](./docs/RELEASE.md) for the distribution and verification details.
 
 </details>
 
-> **Availability:** check version **0.3.4** on
-> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.4) and the
-> [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4).
-> Use `npx -y ftp-deploy-mcp@0.3.4` for that version. The
-> [GitHub release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4)
+> **Availability:** check version **0.4.0** on
+> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.4.0) and the
+> [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.4.0).
+> Use `npx -y ftp-deploy-mcp@0.4.0` for that version. The
+> [GitHub release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0)
 > is a separate source distribution; `main` can include later changes.
 > Registry visibility establishes availability, not locked dependency resolution
 > or qualification of a different commit. See the [release guide](./docs/RELEASE.md).
@@ -469,7 +467,7 @@ Common locations include `.mcp.json` for Claude Code,
 clients accept the same command/arguments structure through their MCP settings.
 
 The published npm package can instead be launched with
-`npx -y ftp-deploy-mcp@0.3.4`. Verify the exact version before updating;
+`npx -y ftp-deploy-mcp@0.4.0`. Verify the exact version before updating;
 pinning it does not also freeze npm's transitive dependency resolution.
 
 ## FileZilla import and diagnostics
@@ -487,7 +485,7 @@ printing passwords.
 
 ## Migrating from v0.1 to v0.2
 
-The [availability links above](#ftp-deploy-mcp) identify version 0.3.4.
+The [availability links above](#ftp-deploy-mcp) identify version 0.4.0.
 The migration steps below describe the security changes introduced after v0.1;
 they do not require republishing or moving an existing release tag.
 

@@ -2,8 +2,8 @@
 
 **English** | [Français](./RELEASE.fr.md)
 
-This guide covers release qualification on this branch. The **v0.3.4** links
-below identify the published reference build.
+This guide covers release qualification on this branch. The **v0.4.0** links
+below let you verify each distribution independently.
 Published tags, package versions and artifacts remain immutable. Documentation
 changes on `main` do not update an already published package.
 
@@ -11,9 +11,9 @@ changes on `main` do not update an already published package.
 
 | Channel | Version reference | What the reference establishes |
 |---|---|---|
-| GitHub | [v0.3.4 release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4) | Published source tag and the assets actually listed on that release. |
-| npm | [0.3.4 metadata](https://registry.npmjs.org/ftp-deploy-mcp/0.3.4) | Published package identity, tarball, SHA512 integrity and provenance metadata. |
-| Official MCP Registry | [0.3.4 entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4) | Active server entry pointing to npm `ftp-deploy-mcp@0.3.4`. |
+| GitHub | [v0.4.0 release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0) | Published source tag and the assets actually listed on that release. |
+| npm | [0.4.0 metadata](https://registry.npmjs.org/ftp-deploy-mcp/0.4.0) | Published package identity, tarball, SHA512 integrity and provenance metadata. |
+| Official MCP Registry | [0.4.0 entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.4.0) | Active server entry pointing to npm `ftp-deploy-mcp@0.4.0`. |
 
 The [npm release](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907144787)
 and [MCP publication](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907717197)
@@ -82,7 +82,7 @@ prerequisites do not establish whether a GitHub source release is ready.
 
 ## Version and changelog gate
 
-For a review of published v0.3.4, verify the existing values below without
+For a review of published v0.4.0, verify the existing values below without
 rewriting its tag, date or artifacts. For a new release, use a new reviewed
 version and its actual publication date throughout these gates:
 
@@ -92,7 +92,7 @@ version and its actual publication date throughout these gates:
 2. Set the MCP server's reported version to the same value. Search the source
    and generated metadata for stale release strings; expected historical
    references in the changelog are exempt.
-3. Use matching release headings such as `## [0.3.4] - 2026-12-12` in
+3. Use matching release headings such as `## [0.4.0] - 2026-12-12` in
    [CHANGELOG.md](../CHANGELOG.md) and [CHANGELOG.fr.md](../CHANGELOG.fr.md).
    For a new release, add its actual valid calendar date and preserve all
    published history. Do not backdate or rewrite an existing release entry.
@@ -106,7 +106,7 @@ version and its actual publication date throughout these gates:
    their respective publications.
 
 Use a dedicated release commit for a new version. Never move or reuse any
-published tag, including v0.3.4.
+published tag, including v0.4.0.
 
 ## Review the source and installed dependency graphs
 
@@ -203,7 +203,7 @@ renaming an archive cannot change its distribution.
 An earlier qualification attempt with npm 10.9.8 changed ten production
 dependencies. Retain that failed candidate and its reports as historical
 regression evidence; they do not describe current registry availability.
-Published v0.3.4 is linked above. Every new npm candidate must still pass its
+Published v0.4.0 is linked above. Every new npm candidate must still pass its
 own installed-graph gate; a match establishes only the tested environment/date,
 not reproducibility of future npm installs. To inspect a separate candidate with the original
 91-file source inventory:
@@ -320,7 +320,7 @@ event-pinned checkout supplies the published `server.json`.
 
 For a new version, use the final independently qualified and reviewed commit,
 require its complete public CI, then create a new release. Do not recreate
-published v0.3.4. Retain the exact validated source archive bytes for the new
+published v0.4.0. Retain the exact validated source archive bytes for the new
 version. Prepare `SHA256SUMS` for this archive,
 the standalone bilingual HTML guide and final evidence/SBOM; upload only these
 verified files. Publish EN/FR notes that accurately describe the source scope,
@@ -334,7 +334,7 @@ GitHub release alone does not establish either registry's availability.
 
 ## Publish npm
 
-This procedure is for a **new, qualified version**. Do not republish `0.3.4`.
+This procedure is for a **new, qualified version**. Do not republish `0.4.0`.
 After reviewing the new version in `package.json`, set `release_tag` to that
 version's exact `v`-prefixed tag and confirm it is not already published.
 
@@ -370,9 +370,9 @@ version's exact `v`-prefixed tag and confirm it is not already published.
 7. Verify the public artifact independently:
 
 ```bash
-npm view ftp-deploy-mcp@0.3.4 name version mcpName dist.integrity
-npm view ftp-deploy-mcp@0.3.4 dist.tarball
-npx -y ftp-deploy-mcp@0.3.4 --version
+npm view ftp-deploy-mcp@0.4.0 name version mcpName dist.integrity
+npm view ftp-deploy-mcp@0.4.0 dist.tarball
+npx -y ftp-deploy-mcp@0.4.0 --version
 ```
 
 These verification examples target the existing release; substitute the new
@@ -386,7 +386,7 @@ changelog entry. Do not move or reuse a published tag.
 
 ## Publish to the MCP registry
 
-Version 0.3.4 is already listed in the Official MCP Registry. For a new version,
+Version 0.4.0 is already listed in the Official MCP Registry. For a new version,
 publish only after separate npm qualification, including the installed graph.
 The MCP workflow downloads and verifies the published npm archive again.
 
