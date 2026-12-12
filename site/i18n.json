@@ -20,12 +20,6 @@
       "Données et traçabilité ↗": "Données et traçabilité ↗",
       "Engineering notebook": "Carnet d’ingénierie",
       "Dépôt GitHub ↗": "Dépôt GitHub ↗",
-      "Architecture · fiabilité · décisions": "Architecture · fiabilité · décisions",
-      "Du transfert": "Du transfert",
-      "à la": "à la",
-      "confiance.": "confiance.",
-      "Le cap produit": "Le cap produit",
-      "Un déploiement que l’on peut préparer, vérifier et retrouver après un incident.": "Un déploiement que l’on peut préparer, vérifier et retrouver après un incident.",
       "Production autonome : non qualifiée": "Production autonome : non qualifiée",
       "Chiffres et périmètre des preuves": "Chiffres et périmètre des preuves",
       "Frontières & responsabilités": "Frontières & responsabilités",
@@ -122,7 +116,14 @@
       "Zoom 100 %": "Zoom 100 %",
       "Fermer ×": "Fermer ×",
       "Langue": "Langue",
-      "Choisir la langue du guide": "Choisir la langue du guide"
+      "Choisir la langue du guide": "Choisir la langue du guide",
+      "Déployer avec MCP": "Déployer avec MCP",
+      "Voir l’architecture": "Voir l’architecture",
+      "Explorer les scénarios": "Explorer les scénarios",
+      "Exemple d’appel MCP": "Exemple d’appel MCP",
+      "Simulation": "Simulation",
+      "Plan durable": "Plan durable",
+      "Résultats et périmètre des tests": "Résultats et périmètre des tests"
     },
     "dynamic": {
       "pageTitle": "ftp-deploy-mcp — Carnet d’architecture",
@@ -179,7 +180,9 @@
         "Critères",
         "Preuve"
       ],
-      "languageChanged": "Guide en français. Les sélections et l’étape en cours sont conservées."
+      "languageChanged": "Guide en français. Les sélections et l’étape en cours sont conservées.",
+      "previewDryRun": "Prévisualise les fichiers sélectionnés sans écrire sur le serveur distant.",
+      "previewPlan": "Nécessite stateDir. Enregistre un plan valable 10 minutes. Son application demande une confirmation distincte."
     },
     "statuses": {
       "delivered": "Livré",
@@ -213,12 +216,6 @@
       "Données et traçabilité ↗": "Data and traceability ↗",
       "Engineering notebook": "Engineering notebook",
       "Dépôt GitHub ↗": "GitHub repository ↗",
-      "Architecture · fiabilité · décisions": "Architecture · reliability · decisions",
-      "Du transfert": "From transfer",
-      "à la": "to",
-      "confiance.": "trust.",
-      "Le cap produit": "The product direction",
-      "Un déploiement que l’on peut préparer, vérifier et retrouver après un incident.": "A deployment you can prepare, verify and recover after an incident.",
       "Production autonome : non qualifiée": "Autonomous production: not qualified",
       "Chiffres et périmètre des preuves": "Figures and scope of evidence",
       "Frontières & responsabilités": "Boundaries & responsibilities",
@@ -315,7 +312,14 @@
       "Zoom 100 %": "Zoom 100 %",
       "Fermer ×": "Close ×",
       "Langue": "Language",
-      "Choisir la langue du guide": "Choose the guide language"
+      "Choisir la langue du guide": "Choose the guide language",
+      "Déployer avec MCP": "Deploy with MCP",
+      "Voir l’architecture": "View architecture",
+      "Explorer les scénarios": "Explore scenarios",
+      "Exemple d’appel MCP": "Example MCP call",
+      "Simulation": "Dry run",
+      "Plan durable": "Durable plan",
+      "Résultats et périmètre des tests": "Test results and scope"
     },
     "dynamic": {
       "pageTitle": "ftp-deploy-mcp — Architecture notebook",
@@ -372,7 +376,9 @@
         "Criteria",
         "Evidence"
       ],
-      "languageChanged": "Guide in English. Selections and the current step have been preserved."
+      "languageChanged": "Guide in English. Selections and the current step have been preserved.",
+      "previewDryRun": "Preview the selected files without writing to the remote server.",
+      "previewPlan": "Requires stateDir. Saves a plan for 10 minutes. Applying it requires separate confirmation."
     },
     "statuses": {
       "delivered": "Delivered",

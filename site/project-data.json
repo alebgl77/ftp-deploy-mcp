@@ -13,7 +13,7 @@
       "baseToolCount": 10,
       "durableToolCount": 4,
       "toolCount": 14,
-      "summary": "Transférer avec 10 outils de base, ou planifier, confirmer et restaurer avec 4 outils durables activés par stateDir.",
+      "summary": "Inspectez et transférez des fichiers sur vos serveurs FTP, FTPS ou SFTP avec les 10 outils de base. Activez stateDir pour ajouter 4 outils de planification, de suivi et de restauration.",
       "deliveryNote": "Distribution actuelle : 0.3.2. Les nombres de tests, runs CI et contrôles d’artefacts ci-dessous conservent leurs révisions historiques nommées ; ils ne qualifient pas ce commit source ultérieur. Avec stateDir, quatre outils durables complètent les dix outils historiques : plan immuable, confirmation MCP input_required signée, reprise explicite, statut paginé sans écriture et rollback conservateur. La garantie est observable_state_reconciled, jamais exactement une fois ni atomique sur plusieurs fichiers.",
       "metrics": [
         {
@@ -35,7 +35,7 @@
       "principles": [
         {
           "title": "Une cible explicite",
-          "text": "Une configuration choisie mais invalide bloque le démarrage. Les politiques doivent être définies hors du contrôle du modèle."
+          "text": "Une configuration explicite invalide bloque les opérations. Le serveur reste accessible pour signaler l’erreur au client MCP."
         },
         {
           "title": "Des garanties nommées",
@@ -996,7 +996,7 @@
       "baseToolCount": 10,
       "durableToolCount": 4,
       "toolCount": 14,
-      "summary": "Transfer with 10 base tools, or plan, confirm and restore with 4 durable tools enabled by stateDir.",
+      "summary": "Inspect and transfer files on FTP, FTPS or SFTP servers with 10 built-in tools. Enable stateDir for 4 more tools to plan, apply, track and roll back changes.",
       "deliveryNote": "Current distribution: 0.3.2. The test totals, CI runs and artifact checks below retain their named historical revisions; they do not qualify this later source commit. With stateDir, four durable tools complement the ten legacy tools: immutable plan, signed MCP input_required confirmation, explicit resume, write-free paginated status and conservative rollback. The guarantee is observable_state_reconciled, never exactly-once or multi-file atomic.",
       "metrics": [
         {
@@ -1018,7 +1018,7 @@
       "principles": [
         {
           "title": "An explicit target",
-          "text": "An explicitly selected but invalid configuration blocks startup. Policies must be defined outside the model’s control."
+          "text": "An invalid explicit configuration blocks operations. The server stays available to report the error to the MCP client."
         },
         {
           "title": "Clearly stated guarantees",

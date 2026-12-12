@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createIO } from '../../src/state/io.mjs';
 import { openStateStore } from '../../src/state/index.mjs';
 import { seal, encode, validateStateLimits } from '../../src/state/codec.mjs';
-import { fixture, limits, planId, claimInput, allocation, backup, policy, stateError, delay, tick, digest, native, child, offlineRemoveLocks } from './helpers.mjs';
+import { fixture, scratch, limits, planId, claimInput, allocation, backup, policy, stateError, delay, tick, digest, native, child, offlineRemoveLocks } from './helpers.mjs';
 
 test('create:false leaves absent and empty directories untouched, existing domains remain usable',async t=>{
   const f=await fixture(t);let calls=0;const fault=()=>{calls++;};
@@ -75,6 +76,24 @@ test('async callbacks are refused and late rejections consumed; caller payload i
   const data={type:'INIT'}, pending=f.store.claim(claimInput(id,allocation(),{initialEvent:data}));data.type='DONE';
   const claim=await pending;assert.equal((await f.store.openJournal(claim.operationId,policy)).metadata.state.done,false);
 });
+test('root identity keeps all 64 bits when two file IDs round to the same number', async t => {
+  await fs.mkdir(scratch, { recursive: true });
+  const stateDir = await fs.mkdtemp(path.join(scratch, 'identity-'));
+  t.after(() => fs.rmdir(stateDir));
+  const original = fs.lstat;
+  let ino = 2n ** 54n;
+  t.mock.method(fs, 'lstat', async (file, options) => {
+    const stat = await original(file, options);
+    if (file === stateDir) stat.ino = options?.bigint ? ino : Number(ino);
+    return stat;
+  });
+  const io = await createIO({ stateDir, localRoots: [], create: false, limits });
+  await io.guard();
+  assert.equal(Number(ino), Number(ino + 1n));
+  ino += 1n;
+  await assert.rejects(io.guard(), stateError('STATE_CORRUPT', 'root_identity'));
+});
+
 test('root directory retarget is detected before any subsequent plan write',async t=>{
   const f=await fixture(t),old=path.join(f.root,'old-state');await fs.rename(f.config.stateDir,old);await fs.mkdir(f.config.stateDir,{mode:0o700});
   await assert.rejects(f.store.publishPlan(planId(),Buffer.from('{}\n')),stateError('STATE_CORRUPT','root_identity'));

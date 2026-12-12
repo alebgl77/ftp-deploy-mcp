@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { StateError, fail, id, hash, integer, exact, encode, decode, seal, validateStateLimits } from './codec.mjs';
-import { createIO, checkSignal, safeFailure, identity, snapshotIdentity } from './io.mjs';
+import { createIO, checkSignal, safeFailure, snapshotIdentity } from './io.mjs';
 import { readDomain, readPlanRecord, readClaimRecord, reservation, headRecord, FIXED_BYTES } from './records.mjs';
 import { initializeJournal, loadWriter } from './writer.mjs';
 
@@ -51,11 +51,12 @@ export async function openStateStore(options = {}) {
     return result.sort();
   }
   async function isFile(file, max) {
-    await io.guard(file); const stat = await fs.lstat(file);
+    await io.guard(file);
+    const stat = await fs.lstat(file, { bigint: true });
     if (!stat.isFile() || stat.isSymbolicLink()) fail('STATE_CORRUPT', 'artifact_shape');
-    if (process.platform !== 'win32' && (stat.mode & 0o077) !== 0) fail('STATE_CORRUPT', 'file_permissions');
+    if (process.platform !== 'win32' && (stat.mode & 0o077n) !== 0n) fail('STATE_CORRUPT', 'file_permissions');
     if (stat.size > max) fail('STATE_LIMIT', 'artifact_bytes');
-    return stat;
+    return { size: Number(stat.size), stamp: snapshotIdentity(stat) };
   }
   async function directory(dir) {
     await io.guard(dir); const stat = await fs.lstat(dir);
@@ -64,7 +65,7 @@ export async function openStateStore(options = {}) {
   }
   async function scan() {
     const stamps = new Map(), heads = new Map();
-    const capture = (file, stat) => stamps.set(path.relative(root, file).replaceAll('\\', '/'), snapshotIdentity(stat));
+    const capture = (file, stat) => stamps.set(path.relative(root, file).replaceAll('\\', '/'), stat.stamp);
     const readStage = (kind) => readOnly ? `snapshot_${kind}` : 'record_read';
     await directory(root);
     const roots = await names(root, 6);
@@ -133,11 +134,13 @@ export async function openStateStore(options = {}) {
       if ((await names(dir, 6)).join('|') !== 'backups|head.json|journal.jsonl') fail('STATE_CORRUPT', 'operation_layout');
       const head = headRecord(decode(await io.read(path.join(dir, 'head.json'), 4096, readStage('head')), limits));
       heads.set(operationId, head);
-      capture(path.join(dir, 'head.json'), await isFile(path.join(dir, 'head.json'), 4096));
+      const headPath = path.join(dir, 'head.json');
+      const headStat = await isFile(headPath, 4096);
+      capture(headPath, headStat);
       const journal = await isFile(path.join(dir, 'journal.jsonl'), claim.reservation.applyJournalBytes + claim.reservation.recoveryJournalBytes);
       capture(path.join(dir, 'journal.jsonl'), journal);
       if (journal.size !== head.byte_length) fail('STATE_CORRUPT', 'head_length');
-      actualBytes += journal.size + (await isFile(path.join(dir, 'head.json'), 4096)).size; artifacts += 2;
+      actualBytes += journal.size + headStat.size; artifacts += 2;
       if (actualBytes > limits.maxStateBytes) fail('STATE_LIMIT', 'state_bytes');
       const backupDir = path.join(dir, 'backups'); await directory(backupDir); artifacts++;
       const expected = new Map(claim.reservation.backups.map(item => [`${item.fileIndex}.blob`, item]));

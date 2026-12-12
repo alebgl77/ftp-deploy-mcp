@@ -78,18 +78,16 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cyclonedx/cyclonedx-npm": "6.0.1",
+    "@cyclonedx/cyclonedx-npm": "7.0.1",
     "@electerm/ftp-srv": "^1.0.5",
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/core": "2.3.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "ajv-formats-draft2019": "1.6.1",
     "ssh2": "^1.17.0"
   },
   "publishConfig": {
     "access": "public"
-  },
-  "overrides": {
-    "cacache@19.0.1": {
-      "glob": "14.0.2"
-    }
   }
 }
