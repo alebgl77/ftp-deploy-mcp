@@ -9,6 +9,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- SFTP UTF-8 range reads, compact listings and optional SFTP write pipelining.
+- Transfer and risk summaries before confirmation, optional per-file hashes and offline JSON or HTML export with `evidence`.
+- Offline benchmark for replaying signed agent traces.
+
+### Fixed
+
+- Reconcile FTP and FTPS renames sequentially after a lost reply.
+- Bound SFTP reads to the requested size plus one byte and remove duplicate LSTAT checks.
+- Retry temporary npm archive 404 responses within a fixed publication deadline.
+
 ## [0.3.4] - 2026-12-12
 
 ### Fixed

@@ -142,3 +142,9 @@ irréversiblement toute l’opération avec `TIMEOUT`. Une préparation réussie
 seulement le plafond de l’étape et conserve l’échéance principale. Le callback
 réel reste attendu après une réponse anticipée ; les timers sont supprimés à
 l’annulation et à la terminaison réelle.
+
+## Pagination
+
+Le total exact impose de parcourir tout le dossier. En SFTP, le tri conserve au plus `max(256, 2 × (offset + limit))` entrées, en plus du lot READDIR courant. Un offset élevé peut donc conserver tout le dossier. FTP et FTPS chargent la liste complète.
+
+Une plage SFTP lit au maximum 8192 octets plus un octet de détection de fin. Le curseur compte les octets du fichier source. Si un caractère UTF-8 ne tient pas ou que la réponse JSON dépasse la limite, recommencez au même offset en ajustant `max_bytes`. Chaque page ouvre le fichier à nouveau. Vérifiez que le contenu reste stable. Le masquage ne protège pas les secrets arbitraires du fichier ni les valeurs réparties entre plusieurs pages.

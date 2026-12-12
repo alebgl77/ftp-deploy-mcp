@@ -65,13 +65,13 @@ malicious server. These limits are documented in the
 ## Dependency and release integrity
 
 The five direct production dependencies use exact versions.
-`package-lock.json` is the sole source graph authority, shipped in the 90-file
+`package-lock.json` is the sole source graph authority, shipped in the 91-file
 source installation archive. Use `npm ci --omit=dev --ignore-scripts` after
 extraction and retain this file. Changes require review of the complete graph,
 its URLs and integrity values, then the checks in the
 [release guide](./docs/RELEASE.md).
 
-The 89-file npm package contains no lockfile. An earlier qualification attempt
+The 90-file npm package contains no lockfile. An earlier qualification attempt
 with npm 10.9.8 changed ten production dependencies; that failed candidate is
 historical evidence, not a statement about current registry availability.
 Every new candidate must pass the installed-graph gate before npm or MCP

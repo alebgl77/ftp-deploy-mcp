@@ -2,10 +2,7 @@
 
 [Français](./AGENT-PERFORMANCE.fr.md)
 
-The performance work reduces repeated local computation in the MCP server.
-It applies to any client using its stdio tools, independently of the model
-provider. The server architecture, tool names, arguments, response schemas,
-transfer verification, cancellation and admission limits remain in place.
+For clients that consume `structuredContent`, use `compact: true` with `ftp_list` to avoid repeating names in text. Pass `offset_bytes` to `ftp_read` to inspect an SFTP range. See [pagination limits](./RESOURCE-BOUNDS.md#pagination) and the [agent benchmark protocol](./SCRIPTED-EVALUATIONS.md).
 
 - The selected FTP/SFTP adapter loads on first use. Its import cost moves to
   the first connection; subsequent imports use Node's module cache.

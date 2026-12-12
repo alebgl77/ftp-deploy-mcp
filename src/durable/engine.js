@@ -11,7 +11,7 @@ import { frameEnvelope, reservationFor } from "../workflow/budget.mjs";
 import { createWorkflowPolicy, temporaryWarnings } from "../workflow/events.mjs";
 import { decodePlan, idempotencyKeyHash, unchanged } from "../workflow/model.mjs";
 import { cleanupVerifiedStage, hashLocalFile, promoteVerifiedStage, stageVerifiedSource } from "../transfers.js";
-import { publishDeploymentPlan } from "./plan.js";
+import { publishDeploymentPlan, summarizePlan } from "./plan.js";
 import { statusFromStore } from "./status.js";
 import { ApplyOutputSchema, Guarantees, RollbackOutputSchema } from "./schemas.js";
 import {
@@ -62,6 +62,14 @@ function confirmationSeed(operation, defaults) {
 function confirmationExpiry(plan, claimed, now) {
   const expires = now + CONFIRMATION_LIFETIME_MS;
   return claimed ? expires : Math.min(plan.expiresAt, expires);
+}
+
+function deploymentPrompt(planId, plan) {
+  const { delta, risk } = summarizePlan(plan);
+  const flags = risk.reasons.length ? ` (${risk.reasons.join(", ").replaceAll("_", " ")})` : "";
+  return `Confirm durable deployment ${planId}. The original plan changes ${delta.changed_files} ${delta.changed_files === 1 ? "file" : "files"}` +
+    ` (${delta.changed_bytes} ${delta.changed_bytes === 1 ? "byte" : "bytes"}) and skips ${delta.skipped_files}.` +
+    ` Rule-based risk is ${risk.level}${flags}. Review the plan before confirming.`;
 }
 
 function sameCanonical(left, right, stateLimits) {
@@ -550,7 +558,7 @@ export async function applyDurableDeployment({ loaded, input, operation, openAda
       planDigest: initial.planDigest, keyHash, resume: input.resume, journalSeq: initial.journalSeq, expiresAt: seeded.expiresAt };
     failureOperationId = expected.operationId;
     const confirmation = await requireConfirmation({ operation, expected, currentJournalSeq: initial.journalSeq, now,
-      message: `Confirm durable deployment ${input.plan_id}.` });
+      message: deploymentPrompt(input.plan_id, initial.plan) });
     if (confirmation) { await state.close(); return confirmation; }
     if (terminal) {
       output = await resultFromStore({ store: state.store, durable: state.durable, operationId: initial.claim.operationId,
@@ -563,7 +571,7 @@ export async function applyDurableDeployment({ loaded, input, operation, openAda
           const current = await snapshot(state.store, state.durable, { planId: input.plan_id });
           failurePlan = current.plan;
           const refreshed = await requireConfirmation({ operation, expected, currentJournalSeq: current.journalSeq, now: Date.now(),
-            message: `Confirm durable deployment ${input.plan_id}.` });
+            message: deploymentPrompt(input.plan_id, current.plan) });
           if (refreshed) return refreshed;
           if (current.planDigest !== expected.planDigest) throw new DurableFailure("PLAN_STALE", "The durable plan changed.", { nextAction: "status" });
           const identity = offlineIdentity({ serverAlias: name, server, plan: current.plan, durable: state.durable });

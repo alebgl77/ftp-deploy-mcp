@@ -2,7 +2,8 @@
 
 [English](./RELEASE.md) | **Français**
 
-Ce guide documente **v0.3.4** et la qualification des versions suivantes.
+Ce guide décrit la qualification des versions de cette branche. Les liens
+ci-dessous renvoient à la version de référence publiée **v0.3.4**.
 Les tags, versions de paquets et artefacts publiés restent immuables. Une
 modification documentaire sur `main` ne met pas à jour un paquet déjà publié.
 
@@ -10,15 +11,15 @@ modification documentaire sur `main` ne met pas à jour un paquet déjà publié
 
 | Canal | Référence de version | Ce que la référence établit |
 |---|---|---|
-| GitHub | [Release v0.3.2](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.2) | Tag source publié et fichiers effectivement joints à cette release. |
-| npm | [Métadonnées 0.3.2](https://registry.npmjs.org/ftp-deploy-mcp/0.3.2) | Identité du paquet publié, archive, intégrité SHA512 et métadonnées de provenance. |
-| Registre MCP officiel | [Entrée 0.3.2](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.2) | Entrée active du serveur pointant vers npm `ftp-deploy-mcp@0.3.2`. |
+| GitHub | [Release v0.3.4](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4) | Tag source publié et fichiers effectivement joints à cette release. |
+| npm | [Métadonnées 0.3.4](https://registry.npmjs.org/ftp-deploy-mcp/0.3.4) | Identité du paquet publié, archive, intégrité SHA512 et métadonnées de provenance. |
+| Registre MCP officiel | [Entrée 0.3.4](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4) | Entrée active du serveur pointant vers npm `ftp-deploy-mcp@0.3.4`. |
 
-Ces références de version exacte ont été vérifiées pour cette mise à jour
-documentaire. Elles établissent la disponibilité, pas une nouvelle qualification
-d'installation, une résolution npm future verrouillée ni une CI réussie sur un
-commit ultérieur de `main`. Les anciennes mentions de publication en attente
-dans le journal décrivent leur situation à cette date.
+Les publications [npm](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907144787)
+et [MCP](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907717197)
+ont validé 89 fichiers npm pour la v0.3.4. Les nombres de fichiers indiqués
+dans la procédure s’appliquent à cette branche. Vérifiez le graphe des
+dépendances installées pour chaque nouvelle version candidate.
 
 Consultez les fichiers sources disponibles sur
 [GitHub Releases](https://github.com/alebgl77/ftp-deploy-mcp/releases/latest). Les workflows npm et MCP sont manuels
@@ -87,18 +88,18 @@ de sources GitHub est prête.
 
 ## Contrôle des versions et du journal des modifications
 
-Pour revoir v0.3.2 publiée, vérifiez les valeurs existantes ci-dessous sans
+Pour revoir v0.3.4 publiée, vérifiez les valeurs existantes ci-dessous sans
 réécrire son tag, sa date ou ses artefacts. Pour une nouvelle release, utilisez
 partout une nouvelle version revue et sa date réelle de publication :
 
 1. Alignez `version` dans [package.json](../package.json), les métadonnées racine
-   et du paquet racine de `package-lock.json`, ainsi que `server.json`, sur
-   `0.3.4` pour la version actuelle. Le verrouillage source est l'unique fichier de verrouillage de référence ;
-   ne conservez pas de `npm-shrinkwrap.json` parallèle.
+   et du paquet racine de `package-lock.json`, ainsi que `server.json`.
+   Le fichier de verrouillage source fait seul référence. Ne conservez
+   pas de `npm-shrinkwrap.json` parallèle.
 2. Réglez la version annoncée par le serveur MCP sur la même valeur. Recherchez
    les versions obsolètes dans les sources et les métadonnées générées ;
    les références historiques attendues du journal sont exclues.
-3. Le titre apparié actuel est `## [0.3.4] - 2026-12-12` dans
+3. Utilisez des titres identiques comme `## [0.3.4] - 2026-12-12` dans
    [CHANGELOG.md](../CHANGELOG.md) et [CHANGELOG.fr.md](../CHANGELOG.fr.md).
    Pour une nouvelle release, ajoutez sa date réelle valide et conservez tout
    l'historique publié. Ne réécrivez et n'antidatez aucune entrée existante.
@@ -112,7 +113,7 @@ partout une nouvelle version revue et sa date réelle de publication :
    registre MCP officiel uniquement après leurs publications respectives.
 
 Utilisez un commit dédié pour une nouvelle version. Ne déplacez et ne réutilisez
-jamais un tag publié, y compris v0.3.2.
+jamais un tag publié, y compris v0.3.4.
 
 ## Revoir les graphes source et installé
 
@@ -146,14 +147,14 @@ Ce vérificateur n'importe aucun code de dépendance.
 
 ## Qualifier l'archive d'installation source
 
-Deux distributions sont définies. Un candidat `ftp-deploy-mcp-0.3.4-source.tar.gz` contient
-90 fichiers ordinaires sous `package/`, dont le verrouillage source. C'est une
+Deux distributions sont définies. Un candidat `ftp-deploy-mcp-<version>-source.tar.gz` contient
+91 fichiers ordinaires sous `package/`, dont le verrouillage source. C'est une
 archive d'installation, pas le dépôt complet : tests, scripts de maintenance et
 guide HTML restent dans le dépôt. Le ZIP/tar automatique de GitHub contient le
-dépôt complet. L'archive npm distincte `ftp-deploy-mcp-0.3.4.tgz` contient
-89 fichiers, sans fichier de verrouillage.
+dépôt complet. L'archive npm distincte `ftp-deploy-mcp-<version>.tgz` contient
+90 fichiers, sans fichier de verrouillage.
 
-Capturez les 90 fichiers sources revus avant installation, tests ou création
+Capturez les 91 fichiers sources revus avant installation, tests ou création
 d'archive. Conservez l'inventaire portable hors du checkout et gardez son SHA256
 d'origine indépendamment de toute preuve générée. Le mode source seul qualifie
 un candidat avant tag ; la publication exige le vrai checkout propre et suivi
@@ -213,18 +214,18 @@ preuve source. Modifier une preuve ou renommer l'archive ne change pas son type.
 Une ancienne tentative de qualification avec npm 10.9.8 a changé dix dépendances
 de production. Conservez ce candidat refusé et ses rapports comme preuves
 historiques de régression ; ils ne décrivent pas la disponibilité actuelle au
-registre. La version v0.3.2 publiée est liée plus haut. Tout nouveau candidat npm
+registre. La version v0.3.4 publiée est liée plus haut. Tout nouveau candidat npm
 doit toujours passer son propre contrôle du graphe installé ; une correspondance
 ne vaut que pour l'environnement et la date testés, sans garantir les futures
 installations npm. Pour inspecter un candidat distinct avec
-l'inventaire source original de 90 fichiers :
+l'inventaire source original de 91 fichiers :
 
 ```bash
 npm pack --ignore-scripts --json --pack-destination "$release_tmp" > "$release_tmp/npm-pack.json"
 node scripts/release-artifact.mjs preflight "$release_tmp/npm-pack.json" --source-root "$source_root" --inventory "$inventory" --inventory-sha256 "$inventory_sha256" --distribution npm
 ```
 
-L'inspection compare les 89 fichiers npm aux sources ; le verrouillage source
+L'inspection compare les 90 fichiers npm aux sources ; le verrouillage source
 reste une référence externe. Installez ce candidat npm exact dans un préfixe
 isolé avec les scripts désactivés, puis lancez `release-graph.mjs` avec
 `--product-root` vers `<prefix>/node_modules/ftp-deploy-mcp` et `--install-root`
@@ -257,7 +258,7 @@ sur disque.
 | Archive compressée | 8 MiB |
 | TAR décodé complet, en-têtes et remplissage compris | 32 MiB |
 | Chaque fichier attendu ou extrait | 1 MiB |
-| Inspection complète | 90 secondes |
+| Inspection complète par tentative | 90 secondes |
 | Chaque invocation tar | 15 secondes, ou le budget restant plus court |
 
 Ces limites portent sur les entrées, sorties et durées, pas sur la mémoire exacte.
@@ -323,7 +324,7 @@ ni `npm ci`/`npm install`, ni tests du projet, smoke checks du consommateur ou
 npm publish. Le workflow MCP suit la même séparation. Son job non privilégié
 capture d'abord l'inventaire, puis `fetch-npm` vérifie l'identité et l'intégrité
 SHA512 du registre, exige l'URL HTTPS officielle fixe, télécharge sous bornes de
-8 MiB et de temps et inspecte les 89 fichiers. Il installe le vrai téléchargement
+8 MiB et de temps et inspecte les 90 fichiers. Il installe le vrai téléchargement
 sans scripts, vérifie le graphe et exécute les contrôles du consommateur. La sortie
 du job conserve l'intégrité originale de cette archive qualifiée. Le job privilégié
 reçoit cette valeur et la redemande au registre avant toute authentification :
@@ -340,7 +341,7 @@ fraîche épinglée à l'événement fournit le `server.json` publié.
 
 Pour une nouvelle version, utilisez le commit final qualifié indépendamment et
 revu, attendez sa CI publique complète, puis créez une nouvelle release. Ne
-recréez pas v0.3.2 publiée. Conservez les octets exacts de l'archive source
+recréez pas v0.3.4 publiée. Conservez les octets exacts de l'archive source
 validée pour la nouvelle version. Préparez
 `SHA256SUMS` pour cette archive, le guide HTML bilingue autonome et les preuves
 finales/SBOM ; déposez seulement ces fichiers vérifiés. Publiez des notes EN/FR
@@ -356,7 +357,7 @@ disponibilité dans aucun des deux registres.
 ## Publier sur npm
 
 Cette procédure concerne une **nouvelle version qualifiée**. Ne republiez pas
-`0.3.2`. Après revue de la nouvelle version dans `package.json`, définissez
+`0.3.4`. Après revue de la nouvelle version dans `package.json`, définissez
 `release_tag` comme son tag exact préfixé par `v` et vérifiez son absence de publication.
 
 1. Examinez le workflow préparé et confirmez que son déclencheur correspond
@@ -383,11 +384,8 @@ Cette procédure concerne une **nouvelle version qualifiée**. Ne republiez pas
    transport/délai sont réessayés ; une indication `Retry-After` valide sur
    429/503 est respectée dans la limite du temps restant. Les autres statuts,
    les redirections, un JSON invalide, une divergence d'identité ou d'intégrité
-   échouent immédiatement. La qualification ultérieure de l'archive npm par
-   le workflow MCP reste volontairement limitée à une seule tentative dans
-   son budget d'inspection distinct de 90 secondes. Un contrôle en échec après
-   publication ne prouve **pas** que la publication npm a échoué : examinez
-   d'abord la version exacte et ne republiez pas aveuglément.
+   échouent immédiatement. Si la vérification échoue après l’envoi, contrôlez
+   la version publique exacte avant de décider de la suite.
 6. Pour l'amorçage de la première publication, configurez Trusted Publishing,
    révoquez et supprimez le jeton immédiatement après le succès. Pour les
    versions suivantes, laissez `NPM_TOKEN` absent afin que npm s'authentifie
@@ -412,10 +410,23 @@ correspondante du journal. Ne déplacez ni ne réutilisez un tag publié.
 
 ## Publier sur le registre MCP
 
-La version 0.3.2 figure déjà dans le registre MCP officiel. Pour une nouvelle
+La version 0.3.4 figure déjà dans le registre MCP officiel. Pour une nouvelle
 version, ne publiez qu'après qualification distincte de npm, y compris le graphe
-installé. Le workflow MCP retélécharge et requalifie l'archive npm réellement
-publiée ; une identité seule ne suffit pas :
+installé. Le workflow MCP télécharge et vérifie à nouveau l’archive npm publiée.
+
+La commande `fetch-npm` autorise trois inspections de 90 secondes chacune
+au maximum. Seule une réponse HTTP 404 de l’URL fixe de l’archive après
+validation des métadonnées déclenche une nouvelle inspection. La commande
+attend 60 secondes avant le deuxième essai et 180 secondes avant le troisième.
+Chaque essai revérifie la copie Git, l’inventaire source, la version exacte,
+l’URL de l’archive et l’empreinte SHA512 initiale. Toute erreur de métadonnées,
+redirection, autre erreur HTTP ou divergence des octets interrompt aussitôt
+la qualification. Tant que l’archive manque, aucune preuve ni publication
+n’est produite.
+
+Le job de publication distinct dispose de 25 minutes. Avant l’authentification,
+il revérifie l’empreinte SHA512 qualifiée dans une étape limitée à 16 minutes
+pour laisser à npm les 15 minutes de vérification prévues.
 
 1. Vérifiez `server.json` par rapport au schéma `2025-12-11` ; il doit
    correspondre au tag, aux versions racine/paquet racine du verrouillage source, à la

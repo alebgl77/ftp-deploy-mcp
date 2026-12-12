@@ -219,6 +219,7 @@ test("plan, confirmed association, explicit resume, and rollback preserve journa
     input: { plan_id: planned.output.plan_id, idempotency_key: key, resume: false },
     operation: operation({ mintRequestState: async (value) => { minted = value; return JSON.stringify(value); } }), openAdapter });
   assert.equal(challenge.resultType, "input_required");
+  assert.match(challenge.inputRequests.confirmation.params.message, /changes 1 file \(11 bytes\) and skips 0.*medium \(replacement\)/);
   assert.equal(remote.calls.filter(([name]) => name !== "close").length, 1, "first apply challenge performs no additional network work");
 
   const response = { confirm: true, plan_id: planned.output.plan_id, plan_digest: planned.output.plan_digest };

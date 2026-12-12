@@ -7,6 +7,19 @@ budget exact utilisés par les quatre outils durables publics lorsque `stateDir`
 est activé. Ils n'effectuent aucune E/S eux-mêmes ; le moteur durable fournit
 stockage, transport et confirmation.
 
+## Exporter un rapport de déploiement local
+
+Remplacez l’exemple par un `plan_id` ou un `operation_id` renvoyé par les outils durables. Utilisez la même configuration et le même `stateDir` que pour le déploiement.
+
+```sh
+ftp-deploy-mcp evidence pln_12345678-1234-4234-8234-123456789abc --config ./ftp-servers.json
+ftp-deploy-mcp evidence op_12345678-1234-4234-8234-123456789abc --format html --lang fr > rapport.html
+```
+
+La commande valide un instantané unique en lecture seule et écrit tous les index de fichiers sur la sortie standard. Le format par défaut est JSON. Le rapport HTML s’ouvre hors ligne et ne contient aucun script. Les deux formats omettent les alias, les chemins, les identifiants de connexion et le contenu des fichiers. Les index correspondent à ceux du plan autorisé et commencent à zéro. Protégez les identifiants et les empreintes des contenus. Redirigez la sortie vers un nouveau fichier privé hors des racines de déploiement et du répertoire d’état. Le terminal peut vider un fichier existant avant même le lancement de la commande.
+
+L’empreinte du plan identifie son contenu canonique. Celle du journal correspond au dernier événement validé, le cas échéant. Les empreintes des fichiers décrivent le contenu observé lors de la planification et le contenu prévu. Aucune connexion ne vient vérifier l’état actuel du serveur distant. Le rapport ne porte aucune signature indépendante. Examinez `needs_reconciliation` et le champ `uncertain` de chaque ligne avant d’interpréter une opération terminée. Seuls les fichiers dont la confirmation est consignée dans le journal peuvent faire l’objet d’un retour arrière. Les compteurs d’octets imputés concernent les budgets du workflow. Ils ne mesurent pas le trafic réseau.
+
 ## Interfaces internes prises en charge
 
 | Module | Interface | Résultat |

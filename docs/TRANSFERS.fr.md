@@ -33,6 +33,39 @@ refusé. Cette fonction n'exige pas l'extension de renommage POSIX de SFTP,
 ne promet pas un remplacement atomique universel et ne rend pas un déploiement
 de plusieurs fichiers atomique.
 
+## Écritures SFTP en parallèle
+
+Activez `"sftpPipelining": true` sur un serveur SFTP pour envoyer plusieurs
+blocs d’un même fichier temporaire en parallèle à partir de 256 Kio attendus.
+Les fichiers plus petits et le réglage par défaut (`false`) conservent les
+écritures séquentielles. Omettez ce champ pour FTP et FTPS.
+
+La première écriture part seule. À mesure que le serveur répond, le client
+peut envoyer jusqu’à quatre blocs de 16 Kio à des positions distinctes.
+La file supplémentaire contient donc au plus 64 Kio par envoi, hors tampons
+de flux et de transport SSH. Une erreur interrompt les nouveaux envois.
+Le client attend la fin des écritures en cours avant de fermer le fichier,
+sans réessai automatique. La relecture SHA256 précède toujours le renommage.
+
+Testez d’abord hors production. Ce mode peut réduire l’effet de la latence,
+mais aussi ralentir une liaison rapide ou dépasser les capacités du serveur.
+
+Après `npm ci --ignore-scripts` dans un clone du dépôt, comparez les deux
+modes sans utiliser vos serveurs configurés.
+
+```sh
+node scripts/benchmark-pipeline.mjs --write-delay-ms 0
+node scripts/benchmark-pipeline.mjs --write-delay-ms 5
+```
+
+Le serveur SFTP local retarde uniquement les réponses aux commandes WRITE
+de 0 à 100 ms selon la valeur demandée. La précision des temporisateurs dépend
+du système. Chaque essai transfère 1 Mio sans compression. Le chronométrage
+inclut le calcul du SHA256, l’envoi, la relecture et le renommage, hors
+connexion. Le script vérifie les octets reçus et produit un JSON avec les six
+mesures de chaque mode et leurs médianes après un tour d’échauffement.
+L’ordre des modes alterne. Le délai simule une seule composante de la latence.
+
 ## Téléchargement
 
 Le serveur verrouille la destination locale canonique, y compris entre serveurs

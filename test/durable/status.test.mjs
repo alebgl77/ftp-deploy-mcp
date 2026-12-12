@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { buildDeploymentPlan, publishDeploymentPlan } from "../../src/durable/plan.js";
-import { STATUS_STRUCTURED_BUDGET, readDeploymentStatus, statusFromStore } from "../../src/durable/status.js";
+import { STATUS_STRUCTURED_BUDGET, readDeploymentStatus, statusFromStore, statusSnapshotFromStore } from "../../src/durable/status.js";
 import { asDurableFailure, openDurableState } from "../../src/durable/state.js";
 import { StateError } from "../../src/state/index.mjs";
 import { encode } from "../../src/state/codec.mjs";
@@ -50,6 +50,12 @@ test("status projects planned and replayed operation state with stable counts an
   assert.equal(planned.phase, "planned");
   assert.equal(planned.operation_id, null);
   assert.equal(planned.journal_seq, 0);
+  assert.equal(planned.journal_digest, null);
+  assert.equal(planned.plan_digest, built.output.plan_digest);
+  assert.deepEqual(planned.delta, built.output.delta);
+  assert.deepEqual(planned.risk, built.output.risk);
+  assert.equal("before_sha256" in planned.files[0], false);
+  assert.equal("planned_sha256" in planned.files[0], false);
   assert.deepEqual(planned.counts, { total: 1, pending: 1, skipped: 0, applied: 0, satisfied_unowned: 0, rolled_back: 0, backup_ready: 0 });
 
   const claim = await state.store.claim({ planId: PLAN_ID, keyHash: sha256("idempotency-key-0001"), targetHash: built.targetHash,
@@ -75,7 +81,14 @@ test("status projects planned and replayed operation state with stable counts an
   await writer.append(event("APPLY_COMPLETE"), { budget: "apply" });
 
   const completed = await statusFromStore({ store: state.store, durable: state.durable,
-    input: { operation_id: claim.operationId, if_journal_seq: 8 }, now: built.plan.expiresAt });
+    input: { operation_id: claim.operationId, if_journal_seq: 8, include_hashes: true }, now: built.plan.expiresAt });
+  assert.equal(completed.journal_digest, writer.metadata.tip.hash);
+  assert.notEqual(completed.journal_digest, applying.journal_digest);
+  assert.equal(completed.plan_digest, planned.plan_digest);
+  assert.equal(completed.files[0].before_sha256, sha256("old"));
+  assert.equal(completed.files[0].planned_sha256, sha256("new"));
+  assert.deepEqual(completed.delta, planned.delta);
+  assert.deepEqual(completed.risk, planned.risk);
   assert.equal(completed.phase, "completed");
   assert.equal(completed.complete, true);
   assert.equal(completed.expired, true);
@@ -85,11 +98,64 @@ test("status projects planned and replayed operation state with stable counts an
   assert.equal(completed.files[0].apply_attempts, 1);
 });
 
+test("offline and paged evidence share the same validated plan without re-reading remote data", async (t) => {
+  const f = await fixture(t);
+  await write(f.localRoot, "a.txt", "same");
+  await write(f.localRoot, "b.txt", "");
+  const adapter = fakeAdapter(f.server, { "a.txt": { data: Buffer.from("same") }, "b.txt": { kind: "absent" } });
+  const built = await buildDeploymentPlan({ loaded: f.loaded, domainId: f.domainId,
+    input: { local_dir: "." }, adapter, operation: operation(), now: 1, planId: PLAN_ID });
+  let reads = 0;
+  const store = {
+    async readStatusSnapshot(selector) {
+      assert.deepEqual(selector, { planId: PLAN_ID });
+      reads++;
+      return { planId: PLAN_ID, planBytes: built.bytes, claim: null, journalMetadata: null };
+    },
+  };
+  const options = { store, durable: { stateLimits: f.stateLimits }, now: 2,
+    input: { plan_id: PLAN_ID, include_hashes: true, limit: 1 } };
+  const { base, rows } = await statusSnapshotFromStore(options);
+  assert.equal(reads, 1);
+  assert.equal(base.plan_digest, sha256(built.bytes));
+  assert.equal(base.journal_digest, null);
+  assert.deepEqual(base.risk, built.output.risk);
+  assert.deepEqual(base.delta, built.output.delta);
+  assert.deepEqual(rows.map((row) => [row.before_sha256, row.planned_sha256]),
+    [[sha256("same"), sha256("same")], [null, sha256("")]]);
+  const first = await statusFromStore(options);
+  const second = await statusFromStore({ ...options, input: { ...options.input, offset: first.page.next_offset } });
+  assert.deepEqual([...first.files, ...second.files], rows);
+  assert.equal(second.page.has_more, false);
+  const withoutHashes = await statusFromStore({ ...options, input: { plan_id: PLAN_ID } });
+  assert.ok(withoutHashes.files.every((row) => !("before_sha256" in row || "planned_sha256" in row)));
+  assert.equal(adapter.calls.length, 2);
+});
+
+test("journal evidence must refer to the exact plan being displayed", async (t) => {
+  const f = await fixture(t);
+  await write(f.localRoot, "file.txt", "new");
+  const built = await buildDeploymentPlan({ loaded: f.loaded, domainId: f.domainId,
+    input: { local_dir: "." }, adapter: fakeAdapter(f.server), operation: operation(), now: 1, planId: PLAN_ID });
+  const operationId = PLAN_ID.replace("pln_", "op_");
+  const state = built.policy.reduce(undefined, event("INIT", { planDigest: built.output.plan_digest, fileCount: 1 }));
+  const tip = { seq: 1, hash: sha256("journal") };
+  const snapshot = { planId: PLAN_ID, planBytes: built.bytes, claim: { operationId }, journalMetadata: { state, tip } };
+  const options = { store: { readStatusSnapshot: async () => snapshot }, durable: { stateLimits: f.stateLimits },
+    input: { operation_id: operationId, include_hashes: true }, now: 2 };
+  const status = await statusFromStore(options);
+  assert.equal(status.journal_digest, tip.hash);
+  assert.equal(status.journal_seq, tip.seq);
+  assert.equal(status.phase, "applying");
+  snapshot.journalMetadata.state = { ...state, planDigest: sha256("other plan") };
+  await assert.rejects(statusFromStore(options), { code: "DURABLE_STATE_CORRUPT" });
+});
+
 test("status pagination is index-stable and byte-fitted to 18 KiB", async (t) => {
   const f = await fixture(t);
   const state = await openDurableState({ loaded: f.loaded, create: true });
   t.after(() => state.close());
-  const long = "x".repeat(700);
+  const long = "é".repeat(700);
   const plan = { v: 2, createdAt: 1, expiresAt: 600001, serverAlias: "prod",
     source: { localRootHash: "b".repeat(64) }, policyHash: "a".repeat(64), securityWarning: null,
     target: { protocol: "sftp", host: "example.test", port: 22, user: "Deploy", root: "/root",
@@ -101,13 +167,14 @@ test("status pagination is index-stable and byte-fitted to 18 KiB", async (t) =>
     }) };
   const limits = { stateLimits: state.durable.stateLimits, maxTransferBytes: 1099511627776, maxDeployBytes: 1099511627776, maxDeployFiles: 100000 };
   await state.store.publishPlan(PLAN_ID, encodePlan(plan, limits));
-  const first = await statusFromStore({ store: state.store, durable: state.durable, input: { plan_id: PLAN_ID, limit: 100 }, now: 1 });
+  const first = await statusFromStore({ store: state.store, durable: state.durable,
+    input: { plan_id: PLAN_ID, limit: 100, include_hashes: true }, now: 1 });
   assert.ok(first.page.count > 0 && first.page.count < 30);
   assert.equal(first.page.next_offset, first.page.count);
   assert.ok(Buffer.byteLength(JSON.stringify(first)) <= STATUS_STRUCTURED_BUDGET);
   assert.deepEqual(first.files.map((row) => row.index), Array.from({ length: first.page.count }, (_, index) => index));
   const second = await statusFromStore({ store: state.store, durable: state.durable,
-    input: { plan_id: PLAN_ID, offset: first.page.next_offset, limit: 100 }, now: 1 });
+    input: { plan_id: PLAN_ID, offset: first.page.next_offset, limit: 100, include_hashes: true }, now: 1 });
   assert.equal(second.files[0].index, first.page.count);
   assert.equal(second.page.next_offset, second.page.offset + second.page.count < 30 ? second.page.offset + second.page.count : null);
 });

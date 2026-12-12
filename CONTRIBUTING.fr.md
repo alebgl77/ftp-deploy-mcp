@@ -43,8 +43,8 @@ dépendances et les contrôles de l'archive exacte et du consommateur isolé du
 [guide de publication](./docs/RELEASE.fr.md). Présentez ensemble les modifications
 des sources, du manifeste et du verrouillage source pour la revue.
 
-La distribution d'installation source contient 90 fichiers, dont ce verrouillage.
-Le paquet npm distinct contient 89 fichiers sans verrouillage. Une ancienne
+La distribution d'installation source contient 91 fichiers, dont ce verrouillage.
+Le paquet npm distinct contient 90 fichiers sans verrouillage. Une ancienne
 tentative de qualification avec npm 10.9.8 a changé dix dépendances de production ;
 ce résultat décrit le candidat refusé, pas la disponibilité actuelle au registre.
 Les références des distributions publiées figurent dans le [guide de publication](./docs/RELEASE.fr.md).

@@ -155,6 +155,58 @@ sample. Global verification requires complete metadata and at least two success
 and two error samples per language. The reference suite observed eight successes
 and eleven errors per language. Unsampled messages are not qualified.
 
+## Optional benchmark for model-capable hosts
+
+The [benchmark](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/scripts/evaluation/agent-benchmark.mjs)
+uses the ten read-only XML questions and the repository's fixture files. It
+starts no client, requests no credentials and never calls a model. A separate
+host can run Claude Code, Codex CLI or Gemini CLI against its stdio endpoint.
+Provider charges can apply to those host sessions. The two endpoints inside
+the fixture use identical in-memory data. Neither opens a network connection.
+
+1. From a trusted checkout, run `node scripts/evaluation/agent-benchmark.mjs prompts en`.
+   Save the returned `fixtureSha256`. Use `fr` for French. The command returns
+   only question IDs and prompts alongside the version, locale and fingerprint.
+2. In an isolated host, configure the MCP command as `node` with arguments
+   `["/absolute/path/to/scripts/evaluation/agent-benchmark.mjs", "serve", "en"]`.
+   Give the agent only this MCP server. Disable shell, filesystem, web and
+   other tools, and keep the checkout, XML answers and signing key outside
+   its view. Start a fresh conversation per question, using the same model.
+3. Have the host capture each final answer, elapsed milliseconds and ordered
+   calls as `{name, arguments}`. Remove only the client-specific tool namespace.
+   Keep failed calls. Record an empty answer and empty calls if the agent did
+   nothing. The host supplies total tokens and resolved model when known,
+   otherwise `null`. The host must capture these facts independently of the model.
+4. Sign and score one complete trace per client and locale. This Node example
+   runs on the host. Use a dedicated Ed25519 signing key, never a provider key.
+
+```js
+import { sign } from "node:crypto"
+const trace = {
+  schema: 1, client, clientVersion, model, resolvedModel, locale, fixtureSha256,
+  cases: observations.map(({ id, answer, durationMs, tokens, calls }) =>
+    ({ id, answer, durationMs, tokens, calls }))
+}
+const signature = sign(null, Buffer.from(JSON.stringify(trace)), privateKey).toString("base64")
+const envelope = JSON.stringify({ trace, signature })
+```
+
+Pipe the UTF-8 envelope to `node scripts/evaluation/agent-benchmark.mjs score <trusted-spki-base64>`.
+Supply the base64 DER public key independently from a trusted source. Use
+`claude-code`, `codex-cli`, `gemini-cli` or `test-double` as the client ID.
+Limit each trace to 128 KiB, ten distinct IDs from 1 through 10, eight calls per
+question and 512 characters per answer. Invalid traces exit with code 2.
+
+A pass requires the exact trimmed answer, the requested arguments and successful
+local replay. Catalog reads can be reordered after listing. Unexpected calls
+fail the question, and unlisted tools never execute. Exit code 1 indicates at
+least one failed question. The report omits answers and arguments. Only use
+public identifiers for client versions and models. `replayFixtureBytes` counts
+memory reads during replay. Durations and tokens come from the host.
+`HOST_ATTESTED` verifies the host signature and does not prove provider identity
+or actual model use. `TEST_DOUBLE` results only exercise the harness.
+Run `node --test test/agent-benchmark.test.mjs` offline to check both languages.
+
 ## Measurements
 
 | Field | Actual observation |

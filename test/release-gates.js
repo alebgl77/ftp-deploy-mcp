@@ -142,7 +142,7 @@ for (const runtime of ["0.1.0", "", "0.2.0\nextra"]) {
 
 test("archive allowlist accepts exactly the reviewed files", () => validateFiles(PACKAGE_FILES));
 test("scripted evaluation and pure workflow files ship without tests, tooling or results", () => {
-  assert.equal(PACKAGE_FILES.length, 89);
+  assert.equal(PACKAGE_FILES.length, 90);
   for (const file of ["docs/SCRIPTED-EVALUATIONS.md", "docs/SCRIPTED-EVALUATIONS.fr.md", "docs/WORKFLOW-MODEL.md", "docs/WORKFLOW-MODEL.fr.md",
     "src/workflow/model.mjs", "src/workflow/events.mjs", "src/workflow/budget.mjs",
     "src/durable/schemas.js", "src/durable/state.js", "src/durable/plan.js", "src/durable/status.js",
@@ -455,6 +455,8 @@ test("publication workflows remain manual, pinned and secret-scoped", () => {
   assert.match(mcp, /integrity: \$\{\{ steps.artifact.outputs.integrity \}\}/);
   assert.ok(mcp.indexOf("release-artifact.mjs verify-npm") < mcp.indexOf("login github-oidc"));
   const mcpPublication = mcp.split(/^  publish:\s*$/m)[1];
+  assert.match(mcpPublication, /timeout-minutes: 25/);
+  assert.match(mcpPublication, /- name: Require the exact identity and qualified npm integrity before authentication\r?\n        timeout-minutes: 16/);
   assert.match(mcpPublication, /QUALIFIED_INTEGRITY: \$\{\{ needs.qualify.outputs.integrity \}\}/);
   assert.match(mcpPublication, /verify-npm .*--expected-integrity "\$QUALIFIED_INTEGRITY" --distribution npm/);
   assert.ok(mcpPublication.indexOf("release-artifact.mjs verify-npm") < mcpPublication.indexOf("login github-oidc"));
@@ -605,7 +607,7 @@ test("all release I/O APIs refuse Node 22 before filesystem, process or network 
     const graph = await import(${JSON.stringify(new URL("../scripts/release-graph.mjs", import.meta.url).href)});
     const toolchain = await import(${JSON.stringify(new URL("../scripts/release-toolchain.mjs", import.meta.url).href)});
     assert.equal(gate.PACKAGE_NAME, 'ftp-deploy-mcp');
-    assert.equal(artifact.PACKAGE_FILES.length, 89);
+    assert.equal(artifact.PACKAGE_FILES.length, 90);
     assert.equal(artifact.integrity(Buffer.from('pure metadata')).startsWith('sha512-'), true);
     let contacted = false;
     const fetchImpl = async () => { contacted = true; throw new Error('network must not run'); };
@@ -705,6 +707,15 @@ test("registry downloads reject redirects, unsafe URLs and oversized declaration
   for (const settings of [{ status: 302 }, { url: "https://example.com/archive" }, { length: String(MAX_ARCHIVE_BYTES + 1) }, { length: "-1" }]) {
     const f = downloadFixture([], settings); await assert.rejects(downloadRegistryArchive(registryURL, f));
     assert.deepEqual(f.counts(), { canceled: 1, released: 0 });
+  }
+});
+test("verify-npm requires a pinned integrity before inspecting a checkout or querying npm", () => {
+  const script = fileURLToPath(new URL("../scripts/release-artifact.mjs", import.meta.url));
+  for (const args of [[], ["--expected-integrity", "untrusted"]]) {
+    const result = spawnSync(process.execPath, [script, "verify-npm", "--source-root", script, ...args],
+      { encoding: "utf8", timeout: 15000, windowsHide: true });
+    assert.equal(result.status, 1, result.error);
+    assert.match(result.stderr, /Original artifact SHA512 is required/);
   }
 });
 test("registry streaming byte cap and total deadline reject with reader cleanup", async () => {

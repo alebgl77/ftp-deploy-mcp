@@ -41,28 +41,28 @@ remplacer les deux commandes npm. Relisez chaque serveur généré avant la prem
 connexion.
 
 <details>
-<summary>Installer les sources du tag v0.3.4 avec les versions de dépendances verrouillées</summary>
+<summary>Installer les sources du tag v0.4.0 avec les versions de dépendances verrouillées</summary>
 
-Pour installer les sources de la v0.3.4 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
+Pour installer les sources de la v0.4.0 dans un nouveau dossier, clonez le tag. La commande `npm ci` utilisera le fichier `package-lock.json` de cette version.
 
 ```sh
-git clone --branch v0.3.4 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.4
-cd ftp-deploy-mcp-0.3.4
+git clone --branch v0.4.0 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.4.0
+cd ftp-deploy-mcp-0.4.0
 npm ci --omit=dev --ignore-scripts
 npm run setup
 ```
 
 GitHub propose aussi les sources du tag aux formats ZIP et tar.gz sur la
-[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4).
+[page de la release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0).
 Le paquet npm suit les règles de résolution de npm. Le [guide de publication](./docs/RELEASE.fr.md) détaille chaque distribution et ses vérifications.
 
 </details>
 
-> **Disponibilité :** vérifiez la version **0.3.4** sur
-> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.4) et dans le
-> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4).
-> Utilisez `npx -y ftp-deploy-mcp@0.3.4` pour cette version. La
-> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4)
+> **Disponibilité :** vérifiez la version **0.4.0** sur
+> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.4.0) et dans le
+> [registre MCP officiel](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.4.0).
+> Utilisez `npx -y ftp-deploy-mcp@0.4.0` pour cette version. La
+> [release GitHub](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0)
 > est une distribution source distincte ; `main` peut contenir des changements ultérieurs.
 > La visibilité au registre établit la disponibilité, pas une résolution de dépendances
 > verrouillée ni la qualification d'un autre commit. Voir le [guide de publication](./docs/RELEASE.fr.md).
@@ -252,6 +252,7 @@ base64 sans remplissage.
 | `localRoot` | tous | Requis pour upload, deploy et download. Doit se résoudre en dossier local absolu existant ; `~` est accepté. Les chemins relatifs et les sorties par lien/jonction sont refusés. Un chemin d'outil absolu doit lui aussi rester à l'intérieur. |
 | `root` | tous | Racine distante, `/` par défaut. SFTP utilise realpath/lstat. FTP/FTPS exigent un chroot serveur pour une frontière fiable. |
 | `sftpCompression` | SFTP | Compression SSH facultative après authentification (`"sftpCompression": true`). Repli sans compression si indisponible. Utile pour le texte sur un lien limité. Coût CPU supplémentaire, peu de gain sur les images et archives déjà compressées. |
+| `sftpPipelining` | SFTP | Option désactivée par défaut. Dès 256 Kio, autorise jusqu’à 4 écritures en vol sur le même fichier temporaire. Mesurez le gain sur votre liaison avant activation. |
 | `hostKeySha256` | SFTP | Empreinte obligatoire, chaîne ou tableau non vide. Format : `SHA256:<43 caractères base64 sans remplissage>`. Incompatible avec `allowUnknownHostKey`. |
 | `allowUnknownHostKey` | SFTP | Dérogation de compatibilité urgente. `true` accepte une identité serveur non vérifiée et affiche un avertissement. |
 | `readOnly` | tous | Bloque upload, deploy, mkdir, rename et delete. Le dry-run de deploy reste possible. |
@@ -297,8 +298,8 @@ optionnel lorsqu'un `defaultServer` est défini ou qu'un seul serveur existe.
 |---|---|---|
 | `ftp_list_servers` | aucun | Affiche les métadonnées et avertissements, jamais les mots de passe. |
 | `ftp_test` | `server?` | Se connecte et liste la racine visible. |
-| `ftp_list` | `server?`, `path?`, `limit?`, `offset?` | Liste un dossier distant. `limit` vaut 50 par défaut (1–200) ; `offset` vaut 0 par défaut. |
-| `ftp_read` | `server?`, `path`, `max_bytes?` | Lit un fichier texte borné ; refuse les binaires. |
+| `ftp_list` | `server?`, `path?`, `limit?`, `offset?`, `compact?` | Liste un dossier distant. `limit` vaut 50 par défaut (1–200) ; `offset` vaut 0 par défaut. |
+| `ftp_read` | `server?`, `path`, `max_bytes?`, `offset_bytes?` | Lit un fichier texte borné ; refuse les binaires. |
 | `ftp_upload` | `server?`, `local_path`, `remote_path?` | Envoie un fichier depuis `localRoot`. |
 | `ftp_deploy` | `server?`, `local_dir`, `remote_dir?`, `include?`, `exclude?`, `dry_run?` | Déploie récursivement un dossier de `localRoot`. |
 | `ftp_download` | `server?`, `remote_path`, `local_path`, `overwrite?` | Télécharge dans `localRoot`. |
@@ -307,7 +308,7 @@ optionnel lorsqu'un `defaultServer` est défini ou qu'un seul serveur existe.
 | `ftp_delete` | `server?`, `path`, `recursive?` | Supprime un fichier ou, avec récursion explicite, un dossier. |
 | `ftp_plan_deploy` | `server?`, `local_dir`, `remote_dir?`, `include?`, `exclude?`, `ttl_seconds?` | Publie un plan durable immuable et expirant. Disponible seulement avec `stateDir`. |
 | `ftp_apply_deploy` | `plan_id`, `idempotency_key`, `resume?` | Confirme, associe puis reprend explicitement une application durable. |
-| `ftp_deploy_status` | exactement un de `plan_id` / `operation_id`, `offset?`, `limit?`, `if_journal_seq?` | Lit un instantané durable paginé, sans réseau ni écriture d'état. |
+| `ftp_deploy_status` | exactement un de `plan_id` / `operation_id`, `offset?`, `limit?`, `if_journal_seq?`, `include_hashes?` | Lit un instantané durable paginé, sans réseau ni écriture d'état. |
 | `ftp_rollback_deploy` | `operation_id`, `resume?` | Confirme et reprend explicitement le retour arrière prudent des fichiers durablement acquittés. |
 
 ### Garanties du workflow durable
@@ -385,6 +386,14 @@ verrous ne coordonnent pas les autres processus Node, alias DNS, comptes ou
 clients externes présents sur le même hôte.
 
 ### Compatibilité des réponses, pagination et annotations
+
+Sur SFTP, démarrez `ftp_read` avec `offset_bytes: 0` et reprenez à `next_offset_bytes` jusqu’à `null` (texte UTF-8, 8 Kio par page). Avec `ftp_list`, réservez `compact: true` aux clients qui lisent `structuredContent`.
+
+Le plan durable indique les octets à transférer, les fichiers inchangés et les motifs du risque. Chaque comparaison conserve la vérification SHA-256. Le statut accepte `include_hashes: true`. Pour exporter un bilan local hors ligne, remplacez `$OP_ID` par l’identifiant d’opération.
+
+```sh
+ftp-deploy-mcp evidence "$OP_ID" --format html --lang fr > rapport.html
+```
 
 `ftp_list` renvoie une page plutôt qu'une liste de dossier non bornée. Une
 réponse réussie contient les champs de pagination `total`, `count`, `offset`,
@@ -470,7 +479,7 @@ autres clients acceptent la même commande et les mêmes arguments dans leurs
 réglages MCP.
 
 Le paquet npm publié peut être lancé à la place avec
-`npx -y ftp-deploy-mcp@0.3.4`. Vérifiez la version exacte avant une mise à jour ;
+`npx -y ftp-deploy-mcp@0.4.0`. Vérifiez la version exacte avant une mise à jour ;
 l'épingler ne fige pas aussi la résolution des dépendances transitives par npm.
 
 ## Import FileZilla et diagnostic
@@ -487,7 +496,7 @@ chaque avertissement de transport ou de racine FTP/FTPS avant la connexion.
 
 ## Migration de v0.1 vers v0.2
 
-Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.3.4.
+Les [liens de disponibilité plus haut](#ftp-deploy-mcp) identifient la version 0.4.0.
 Les étapes ci-dessous décrivent les changements de sécurité introduits après v0.1 ;
 elles n'exigent ni republication ni déplacement d'un tag existant.
 

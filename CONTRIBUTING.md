@@ -39,8 +39,8 @@ fix. Run a clean install, the affected tests, the dependency audit and exact
 tarball/isolated-consumer checks in the [release guide](./docs/RELEASE.md).
 Keep the source, manifest and lockfile changes together for review.
 
-The source installation distribution contains 90 files, including this lockfile.
-The separate npm package contains 89 files without a lockfile. An earlier
+The source installation distribution contains 91 files, including this lockfile.
+The separate npm package contains 90 files without a lockfile. An earlier
 qualification attempt with npm 10.9.8 changed ten production dependencies; that
 result describes the failed candidate, not current registry availability.
 Published distribution references are maintained in the [release guide](./docs/RELEASE.md).

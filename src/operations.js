@@ -269,7 +269,7 @@ export async function connectOperation(connectAdapter, server, operation) {
     operation.check();
   }
   const checked = checkedMethods(adapter, operation, [
-    "list", "stat", "inspectFile", "uploadFile", "uploadStream", "downloadFile", "downloadStream", "readFile", "hashFile",
+    "list", "listPage", "stat", "inspectFile", "uploadFile", "uploadStream", "downloadFile", "downloadStream", "readFile", "hashFile",
     "mkdirp", "deleteFile", "deleteDir", "rename",
   ], "transport");
   return new Proxy(checked, { get(target, key) { return key === "close" ? close : Reflect.get(target, key); } });

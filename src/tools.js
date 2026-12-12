@@ -40,6 +40,7 @@ import { endpointLockHash, openDurableState, pinSeparatedLocalRoot, revalidateCa
 const posix = path.posix;
 
 const READ_DEFAULT_BYTES = 262144;
+const READ_PAGE_BYTES = 8192;
 const READ_MAX_BYTES = 1048576;
 const DEPLOY_SAMPLE_LIMIT = 100;
 const STRUCTURED_SAMPLE_BUDGET = 22000;
@@ -384,6 +385,35 @@ function projectedListEntry(entry, i18n) {
   };
 }
 
+function compareEntries(a, b) {
+  const directoriesFirst = Number(b.type === "dir") - Number(a.type === "dir");
+  return directoriesFirst || a.name.localeCompare(b.name);
+}
+
+async function listPage(adapter, target, offset, limit) {
+  if (typeof adapter.listPage === "function") {
+    return adapter.listPage(target, { offset, limit, compare: compareEntries });
+  }
+  const entries = await adapter.list(target);
+  entries.sort(compareEntries);
+  return { entries: entries.slice(offset, offset + limit), total: entries.length };
+}
+
+// Byte offsets refer to the source before rendering or masking. A split UTF-8
+// suffix belongs to the next page, never replace it with a replacement character.
+function readPage(buffer, truncated, offset) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(buffer, { stream: truncated });
+  } catch {
+    throw appError("INVALID_ARGUMENT", "runtime.tools.read.encoding");
+  }
+  const bytes = Buffer.byteLength(text);
+  if (truncated && !bytes) throw appError("INVALID_ARGUMENT", "runtime.tools.read.encoding");
+  const next = truncated ? offset + bytes : null;
+  return withRenderMetadata(textResult(text), { readCursor: { offset, bytes, next: next ?? "null" } });
+}
+
 function fitListPage(meta, entries, i18n) {
   const page = [];
   let bytes = utf8Size({ ...meta, entries: [] });
@@ -581,16 +611,18 @@ export function registerTools(sdkServer, loaded, options = {}) {
     guardTool((args, operation) =>
       useServer(args.server, { write: false, operation }, async ({ server: s, adapter }) => {
         const root = resolveRemote(s.root, "");
-        const entries = await adapter.list(root);
+        const count = typeof adapter.listPage === "function"
+          ? (await adapter.listPage(root, { offset: 0, limit: 1, compare: compareEntries })).total
+          : (await adapter.list(root)).length;
         return successResult(
-          t("runtime.tools.test.connected", { protocol: s.protocol, host: s.host, port: s.port, root, count: entries.length }),
+          t("runtime.tools.test.connected", { protocol: s.protocol, host: s.host, port: s.port, root, count }),
           {
             server: boundedString(s.name),
             protocol: s.protocol,
             host: boundedString(s.host),
             port: s.port,
             root: boundedString(root),
-            entries_visible: entries.length,
+            entries_visible: count,
             security_warning: securityWarning(s),
           }
         );
@@ -609,6 +641,7 @@ export function registerTools(sdkServer, loaded, options = {}) {
         server: serverField,
         path: z.string().optional().describe("Remote directory, relative to the server root. Defaults to the root."),
         limit: z.number().int().min(1).max(200).optional().describe("Maximum entries to return (default 50, maximum 200)."),
+        compact: z.boolean().optional(),
         offset: z.number().int().nonnegative().optional().describe("Zero-based entry offset (default 0)."),
       },
       outputSchema: OUTPUT_SCHEMAS.list,
@@ -617,18 +650,10 @@ export function registerTools(sdkServer, loaded, options = {}) {
     guardTool((args, operation) =>
       useServer(args.server, { write: false, operation }, async ({ server: s, adapter }) => {
         const target = resolveRemote(s.root, args.path ?? "");
-        const entries = await adapter.list(target);
-        entries.sort((a, b) => {
-          const ad = a.type === "dir" ? 0 : 1;
-          const bd = b.type === "dir" ? 0 : 1;
-          if (ad !== bd) return ad - bd;
-          return a.name.localeCompare(b.name);
-        });
         const limit = args.limit ?? 50;
         const offset = args.offset ?? 0;
-        const total = entries.length;
+        const { entries: candidates, total } = await listPage(adapter, target, offset, limit);
         const warning = securityWarning(s);
-        const candidates = entries.slice(offset, offset + limit);
         const projectedPage = fitListPage(
           {
             server: boundedString(s.name),
@@ -644,7 +669,7 @@ export function registerTools(sdkServer, loaded, options = {}) {
         const hasMore = offset + count < total;
         const structured = { server: boundedString(s.name), path: boundedString(target), total, count, offset, limit,
           has_more: hasMore, next_offset: hasMore ? offset + count : null, entries: projectedPage, security_warning: warning };
-        const showPagination = args.limit !== undefined || args.offset !== undefined || total > 50;
+        const showPagination = args.compact || args.limit !== undefined || args.offset !== undefined || total > 50;
         const renderPage = (data) => {
           const lines = [t("runtime.tools.list.heading", { path: data.path, count: data.total })];
           if (showPagination) lines.push(t("runtime.tools.page", { offset: data.offset, count: data.count, limit: data.limit,
@@ -652,6 +677,7 @@ export function registerTools(sdkServer, loaded, options = {}) {
           lines.push("");
           if (!data.total) lines.push(t("runtime.tools.list.empty"));
           else if (!data.entries.length) lines.push(t("runtime.tools.list.noPage", { offset: data.offset }));
+          if (args.compact) return lines.join("\n").trimEnd();
           for (const entry of data.entries) {
             if (entry.type === "dir" || entry.type === "link") {
               lines.push(t(entry.type === "dir" ? "runtime.tools.list.dir" : "runtime.tools.list.link", { name: entry.name }));
@@ -675,6 +701,7 @@ export function registerTools(sdkServer, loaded, options = {}) {
       inputSchema: {
         server: serverField,
         path: z.string().describe("Remote file path, relative to the server root."),
+        offset_bytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - READ_PAGE_BYTES).optional(),
         max_bytes: z
           .number()
           .int()
@@ -685,12 +712,15 @@ export function registerTools(sdkServer, loaded, options = {}) {
       annotations: annotations(true, false, true, true),
     },
     guardTool((args, operation) =>
-      useServer(args.server, { write: false, operation }, async ({ server: s, adapter }) => {
-        let maxBytes = args.max_bytes ?? READ_DEFAULT_BYTES;
-        if (maxBytes > READ_MAX_BYTES) maxBytes = READ_MAX_BYTES;
-        if (maxBytes < 1) maxBytes = 1;
+      useServer(args.server, { write: false, operation, beforeConnect() {
+        if (args.offset_bytes !== undefined && selected(args)?.protocol !== "sftp") {
+          throw appError("INVALID_ARGUMENT", "runtime.tools.read.sftpOnly");
+        }
+      } }, async ({ server: s, adapter }) => {
+        const paged = args.offset_bytes !== undefined;
+        const maxBytes = Math.min(args.max_bytes ?? READ_DEFAULT_BYTES, paged ? READ_PAGE_BYTES : READ_MAX_BYTES);
         const target = resolveRemote(s.root, args.path);
-        const { buffer, truncated } = await adapter.readFile(target, maxBytes);
+        const { buffer, truncated } = await adapter.readFile(target, maxBytes, args.offset_bytes ?? 0);
         const scan = Math.min(buffer.length, 8192);
         for (let i = 0; i < scan; i++) {
           if (buffer[i] === 0) {
@@ -699,6 +729,7 @@ export function registerTools(sdkServer, loaded, options = {}) {
             );
           }
         }
+        if (paged) return readPage(buffer, truncated, args.offset_bytes);
         const note = truncated ? t("runtime.tools.read.truncated", { maxBytes }) : "";
         const header = t("runtime.tools.read.heading", { path: target, size: formatSize(buffer.length), note });
         return textResult(`${header}\n\n${buffer.toString("utf8")}`);

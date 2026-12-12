@@ -7,7 +7,6 @@
 // Connections are per-tool-call: connect -> op -> close(). No pooling.
 
 import SftpClient from "ssh2-sftp-client";
-import { Writable } from "node:stream";
 import { finished } from "node:stream/promises";
 import crypto from "node:crypto";
 import path from "node:path";
@@ -191,17 +190,19 @@ export async function connect(serverCfg, operation) {
     }
   }
 
-  async function validatePrefix(prefix, allowMissingSuffix) {
+  // The final LSTAT also describes the leaf. Reuse it only for this check.
+  async function validatePrefix(prefix, allowMissingSuffix, requireDirectory = false) {
     const paths = pathPrefixes(prefix);
+    let st;
     for (let i = 0; i < paths.length; i++) {
-      const st = await lstatMaybe(paths[i]);
+      st = await lstatMaybe(paths[i]);
       if (!st) {
-        if (allowMissingSuffix) return { exists: false, missingAt: paths[i] };
+        if (allowMissingSuffix) return null;
         throw appError("NOT_FOUND", "runtime.sftp.prefixMissing", { path: paths[i] });
       }
-      assertSafeEntry(paths[i], st, i < paths.length - 1);
+      assertSafeEntry(paths[i], st, requireDirectory || i < paths.length - 1);
     }
-    return { exists: true };
+    return st;
   }
 
   // Re-run on every adapter operation. No canonical or lstat result is shared
@@ -214,10 +215,7 @@ export async function connect(serverCfg, operation) {
     if (pinnedRoot !== null && canonical !== pinnedRoot) {
       throw appError("TARGET_CHANGED", "runtime.sftp.canonicalRootChanged", {});
     }
-    const final = await validatePrefix(canonical, false);
-    if (!final.exists) throw appError("REMOTE_ROOT_REJECTED", "runtime.sftp.rootMissing", { root: configuredRoot });
-    const st = await sftp.lstat(canonical);
-    assertSafeEntry(canonical, st, true);
+    await validatePrefix(canonical, false, true);
     pinnedRoot ??= canonical;
     return canonical;
   }
@@ -227,13 +225,8 @@ export async function connect(serverCfg, operation) {
     relativeRemote(configuredRoot, lexical);
     const root = await canonicalRoot();
     const candidate = rebaseRemote(configuredRoot, root, lexical);
-    const checked = await validatePrefix(candidate, allowMissing);
-    let st = null;
-    if (checked.exists) {
-      st = await sftp.lstat(candidate);
-      assertSafeEntry(candidate, st, requireDirectory);
-    }
-    return { path: candidate, root, exists: checked.exists, stat: st };
+    const stat = await validatePrefix(candidate, allowMissing, requireDirectory);
+    return { path: candidate, root, exists: stat !== null, stat };
   }
 
   function permissionBits(entry) {
@@ -316,6 +309,44 @@ export async function connect(serverCfg, operation) {
     });
   }
 
+  // Only one exclusively opened temporary is writable. Grow the window after
+  // acknowledgements and bound retained payload independently of input chunks.
+  async function writePipelined(handle, input) {
+    const blockSize = 16 * 1024;
+    const pending = [];
+    let window = 1;
+    let offset = 0;
+    let failure;
+    try {
+      for await (const chunk of input) {
+        for (let start = 0; start < chunk.length; start += blockSize) {
+          operation?.check();
+          if (failure) throw failure;
+          // Avoid pinning either the upstream allocation or a larger pool slab.
+          const block = Buffer.alloc(Math.min(blockSize, chunk.length - start));
+          chunk.copy(block, 0, start, start + block.length);
+          const write = handleRequest("write", handle, block, 0, block.length, offset);
+          pending.push(write.catch((error) => {
+            failure ??= error;
+            input.destroy(failure);
+          }));
+          offset += block.length;
+          if (pending.length === window) {
+            await pending.shift();
+            if (failure) throw failure;
+            window = Math.min(4, window + 1);
+          }
+        }
+      }
+    } finally {
+      // Even on stream failure or cancellation, settle every dispatched write
+      // before closing the handle or allowing cleanup of the temporary.
+      await Promise.all(pending);
+    }
+    operation?.check();
+    if (failure) throw failure;
+  }
+
   async function stagedUpload(readable, destination, expected, options) {
     operation?.check();
     options.onCreating?.();
@@ -334,6 +365,9 @@ export async function connect(serverCfg, operation) {
       operation?.check();
       if (restricted !== 0o600) throw appError("TRANSFER_VERIFY", "runtime.sftp.temporaryModeUnverified", {});
       await sendReadableStream(readable, Math.min(expected.bytes, maxTransferBytes), operation, async (input) => {
+        if (serverCfg.sftpPipelining === true && expected.bytes >= 256 * 1024) {
+          return writePipelined(handle, input);
+        }
         let offset = 0;
         for await (const chunk of input) {
           operation?.check();
@@ -415,7 +449,71 @@ export async function connect(serverCfg, operation) {
     }
   }
 
+  async function withReadHandle(remotePath, directory, read) {
+    try {
+      const source = await safePath(remotePath, { requireDirectory: directory });
+      operation?.check();
+      const handle = directory
+        ? await handleRequest("opendir", source.path)
+        : await handleRequest("open", source.path, "r", {});
+      let result;
+      try {
+        result = await read(handle);
+        operation?.check();
+      } catch (error) {
+        // An aborted operation already closes the transport. Never replace
+        // the first diagnostic with a secondary handle-close error.
+        if (!closing) await handleRequest("close", handle).catch(() => {});
+        throw error;
+      }
+      await handleRequest("close", handle);
+      operation?.check();
+      return result;
+    } catch (error) {
+      operation?.check();
+      throw friendlyError(error, { ...ctx, path: remotePath });
+    }
+  }
+
   return {
+    async listPage(dir, { offset, limit, compare }) {
+      if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) ||
+          limit < 1 || typeof compare !== "function") {
+        throw appError("INVALID_ARGUMENT", "error.INVALID_ARGUMENT");
+      }
+      // READDIR is unsorted. Count everything for an exact total, keeping
+      // only the best prefix and a buffer to amortize stable sorts.
+      const end = offset + limit;
+      const threshold = Math.max(256, end * 2);
+      return withReadHandle(dir, true, async (handle) => {
+        const entries = [];
+        let total = 0;
+        while (true) {
+          operation?.check();
+          let batch;
+          try { batch = await handleRequest("readdir", handle); }
+          catch (error) {
+            if (error.code === 1) break; // SSH_FX_EOF
+            throw error;
+          }
+          for (const item of batch) {
+            entries.push({
+              name: item.filename,
+              type: entryTypeFromChar(item.longname.charAt(0)),
+              size: typeof item.attrs.size === "number" ? item.attrs.size : 0,
+              modifiedAt: isoFromMs(item.attrs.mtime * 1000),
+            });
+            total++;
+            if (entries.length >= threshold) {
+              entries.sort(compare);
+              entries.length = end;
+            }
+          }
+        }
+        return { total, entries: entries.sort(compare).slice(offset, end) };
+      });
+    },
+
     async list(dir) {
       try {
         const safe = await safePath(dir, { requireDirectory: true });
@@ -509,47 +607,25 @@ export async function connect(serverCfg, operation) {
       }
     },
 
-    async readFile(remotePath, maxBytes) {
-      const chunks = [];
-      let total = 0;
-      let truncated = false;
-      let aborted = false;
-      const sink = new Writable({
-        write(chunk, _enc, cb) {
-          if (aborted) return cb();
-          if (total >= maxBytes) {
-            truncated = true;
-            aborted = true;
-            cb();
-            this.destroy(new Error("__MAXBYTES__"));
-            return;
-          }
-          const room = maxBytes - total;
-          if (chunk.length > room) {
-            chunks.push(chunk.subarray(0, room));
-            total += room;
-            truncated = true;
-            aborted = true;
-            cb();
-            this.destroy(new Error("__MAXBYTES__"));
-            return;
-          }
-          chunks.push(chunk);
-          total += chunk.length;
-          cb();
-        },
-      });
-      // The intentional destroy() above emits 'error' on the sink; absorb it so
-      // an unhandled 'error' event can never crash the process. Real transfer
-      // failures still surface via the rejected get() promise below.
-      sink.on("error", () => {});
-      try {
-        const source = await safePath(remotePath);
-        await sftp.get(source.path, sink);
-      } catch (err) {
-        if (!aborted) throw friendlyError(err, { ...ctx, path: remotePath });
+    async readFile(remotePath, maxBytes, offset = 0) {
+      if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 1048576 ||
+          !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(offset + maxBytes)) {
+        throw appError("INVALID_ARGUMENT", "error.INVALID_ARGUMENT");
       }
-      return { buffer: Buffer.concat(chunks), truncated };
+      return withReadHandle(remotePath, false, async (handle) => {
+        // Read one byte past the page to distinguish exact EOF from truncation.
+        // A short positive read is not EOF, and a stream could prefetch past it.
+        const page = Buffer.alloc(maxBytes + 1);
+        let used = 0;
+        while (used < page.length) {
+          operation?.check();
+          const length = Math.min(32768, page.length - used);
+          const count = await handleRequest("read", handle, page, used, length, offset + used);
+          if (count === 0) break;
+          used += count;
+        }
+        return { buffer: page.subarray(0, Math.min(used, maxBytes)), truncated: used > maxBytes };
+      });
     },
 
     async mkdirp(dir) {

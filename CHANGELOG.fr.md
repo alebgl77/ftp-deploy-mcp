@@ -9,6 +9,20 @@ et le projet suit le [versionnement sémantique](https://semver.org/lang/fr/spec
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Ajouté
+
+- Lecture UTF-8 par plages SFTP, listes compactes et écritures SFTP groupées sur option.
+- Bilan des transferts et du risque avant confirmation, empreintes par fichier sur demande et export local JSON ou HTML avec `evidence`.
+- Banc d’essai hors ligne pour rejouer des traces d’agents signées.
+
+### Corrigé
+
+- Réconciliation séquentielle des renommages FTP et FTPS dont la réponse a été perdue.
+- Lectures SFTP limitées à la taille demandée plus un octet et suppression des vérifications LSTAT redondantes.
+- Nouvelle tentative bornée si l’archive npm renvoie temporairement 404 après publication.
+
 ## [0.3.4] - 2026-12-12
 
 ### Corrigé

@@ -3,7 +3,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { appError } from "../../src/errors.js";
-import { buildDeploymentPlan } from "../../src/durable/plan.js";
+import { buildDeploymentPlan, summarizePlan } from "../../src/durable/plan.js";
 import { PlanOutputSchema } from "../../src/durable/schemas.js";
 import { fakeAdapter, fixture, operation, sha256, write } from "./helpers.mjs";
 
@@ -31,6 +31,9 @@ test("SFTP planning is ordered, bounded, immutable and supports existing canonic
   assert.equal(built.output.new_files, 1);
   assert.equal(built.output.replaced_files, 1);
   assert.equal(built.output.backup_bytes, Buffer.byteLength("old-b"));
+  assert.deepEqual(built.output.delta, { changed_files: 2, changed_bytes: 5, skipped_files: 1, skipped_bytes: 6, observed_bytes: 11 });
+  assert.deepEqual(built.output.risk, { level: "medium", reasons: ["replacement"], sensitive_files: 0 });
+  assert.ok(Object.isFrozen(built.output.delta) && Object.isFrozen(built.output.risk.reasons));
   assert.equal(built.plan.files[2].bytes, 0);
   assert.equal(built.plan.files[2].desiredMode, 0o644);
   assert.equal(built.output.plan_digest, sha256(built.bytes));
@@ -46,6 +49,39 @@ test("SFTP planning is ordered, bounded, immutable and supports existing canonic
   for (const secret of ["credential-secret", "passphrase-secret", "private-key-secret"]) assert.doesNotMatch(serialized, new RegExp(secret));
 });
 
+test("the advisory flags only changed configuration names and never returns their paths", async (t) => {
+  const f = await fixture(t);
+  await write(f.localRoot, "dir/.htaccess", "same");
+  await write(f.localRoot, "dir/wp-config.php", "new");
+  await write(f.localRoot, "dir/WEB.CONFIG", "");
+  await write(f.localRoot, "dir/php.ini.bak", "backup");
+  const adapter = fakeAdapter(f.server, {
+    "dir/.htaccess": { data: Buffer.from("same") },
+    "dir/wp-config.php": { data: Buffer.from("old") },
+    "dir/WEB.CONFIG": { kind: "absent" },
+    "dir/php.ini.bak": { kind: "absent" },
+  });
+  const { output } = await buildDeploymentPlan({ loaded: f.loaded, domainId: f.domainId,
+    input: { local_dir: "." }, adapter, operation: operation(), now: 1 });
+  assert.deepEqual(output.delta, { changed_files: 3, changed_bytes: 9, skipped_files: 1, skipped_bytes: 4, observed_bytes: 7 });
+  assert.deepEqual(output.risk, { level: "high", reasons: ["sensitive_config", "replacement"], sensitive_files: 2 });
+  assert.equal(adapter.calls.length, 4);
+  assert.equal(output.requires_confirmation, true);
+});
+
+test("change-volume thresholds are inclusive, count zero-byte changes, and ignore skipped content", () => {
+  const threshold = 100 * 1024 * 1024;
+  const added = (bytes, i = 0) => ({ remotePath: `file-${i}`, bytes, before: { kind: "absent" } });
+  const evaluate = (files) => summarizePlan({ files, securityWarning: null }).risk;
+  assert.equal(evaluate([added(threshold - 1)]).level, "low");
+  assert.deepEqual(evaluate([added(threshold)]), { level: "medium", reasons: ["large_change"], sensitive_files: 0 });
+  const files = Array.from({ length: 99 }, (_, i) => added(0, i));
+  const same = { remotePath: "php.ini", bytes: threshold, sha256: "a".repeat(64), desiredMode: 0o644,
+    before: { kind: "file", mode: 0o644, bytes: threshold, sha256: "a".repeat(64) } };
+  assert.deepEqual(evaluate([...files, same]), { level: "low", reasons: [], sensitive_files: 0 });
+  assert.deepEqual(evaluate([...files, added(0, 99)]).reasons, ["large_change"]);
+});
+
 for (const protocol of ["ftp", "ftps"]) {
   test(`${protocol.toUpperCase()} planning replaces regular files and refuses absence`, async (t) => {
     const f = await fixture(t, { protocol });
@@ -55,6 +91,9 @@ for (const protocol of ["ftp", "ftps"]) {
     assert.equal(built.plan.files[0].before.kind, "file");
     assert.equal(built.plan.target.canonicalRoot, null);
     assert.equal(built.plan.files[0].desiredMode, null);
+    if (protocol === "ftp") {
+      assert.deepEqual(built.output.risk, { level: "high", reasons: ["transport_warning", "replacement"], sensitive_files: 0 });
+    }
 
     const absent = fakeAdapter(f.server, { "file.txt": { kind: "absent" } });
     await assert.rejects(buildDeploymentPlan({ loaded: f.loaded, domainId: f.domainId, input: { local_dir: "." }, adapter: absent, operation: operation(), now: 1 }),
