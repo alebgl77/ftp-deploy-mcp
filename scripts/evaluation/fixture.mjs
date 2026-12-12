@@ -81,9 +81,9 @@ export class MemoryRemote {
         if (!entry) throw Object.assign(new Error("TEST_ONLY missing fixture entry"), { code: "ENOENT" });
         return { type: entry.type, size: entry.bytes?.length ?? 0 };
       },
-      async readFile(file, maxBytes) {
+      async readFile(file, maxBytes, offset = 0) {
         remote.record("readFile", "observation", { path: file });
-        const bytes = remote.bytes(file);
+        const bytes = remote.bytes(file).subarray(offset);
         const buffer = bytes.subarray(0, maxBytes);
         remote.record("readFile", "bytes", { bytes: buffer.length });
         return { buffer, truncated: bytes.length > maxBytes };

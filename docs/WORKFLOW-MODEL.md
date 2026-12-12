@@ -6,6 +6,19 @@ These pure model modules define the closed plan, event reducer and exact budget
 used by the four public durable tools when `stateDir` is enabled. They perform no
 I/O themselves; the durable engine supplies state, transport and confirmation.
 
+## Export a local deployment record
+
+Replace the example ID with a `plan_id` or `operation_id` returned by the durable tools. Use the same configuration and `stateDir` as the deployment.
+
+```sh
+ftp-deploy-mcp evidence pln_12345678-1234-4234-8234-123456789abc --config ./ftp-servers.json
+ftp-deploy-mcp evidence op_12345678-1234-4234-8234-123456789abc --format html --lang en > report.html
+```
+
+The CLI validates a single read-only snapshot and writes all file indices to stdout. JSON is the default. The HTML report opens offline and uses no scripts. Neither format includes aliases, paths, credentials or file contents. Match the zero-based indices against the authorized plan. Treat IDs and content digests as sensitive metadata. Redirect only to a new private destination outside the deployment roots and state directory. A shell can truncate a redirected file before the command starts.
+
+The plan digest identifies the canonical plan. The journal digest identifies its last validated event when present. File hashes describe what was observed during planning and what was intended. No connection is opened to check the current remote state. The report carries no independent signature. Check `needs_reconciliation` and each row's `uncertain` flag before interpreting a completed operation. Only durably acknowledged files qualify for rollback. Charged byte counters track the workflow budget. Measure network traffic separately.
+
 ## Supported internal interfaces
 
 | Module | Interface | Result |

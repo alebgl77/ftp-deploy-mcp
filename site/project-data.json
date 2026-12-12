@@ -5,16 +5,16 @@
     "fr": {
       "schemaVersion": 1,
       "project": "ftp-deploy-mcp",
-      "version": "0.3.4",
+      "version": "0.4.0",
       "updated": "12 décembre 2026",
       "repository": "https://github.com/alebgl77/ftp-deploy-mcp",
-      "head": "6b5b4de17b74ff83dc91c3c1ed24f27073c47325",
+      "head": "340f7e509ab2c78b9804b60c39c2532d624f80b4",
       "scope": "Architecture de base et workflow durable optionnel · preuves historiques par révision",
       "baseToolCount": 10,
       "durableToolCount": 4,
       "toolCount": 14,
       "summary": "Inspectez et transférez des fichiers sur vos serveurs FTP, FTPS ou SFTP avec les 10 outils de base. Activez stateDir pour ajouter 4 outils de planification, de suivi et de restauration.",
-      "deliveryNote": "Version 0.3.4. Compression SFTP facultative après authentification. Les nombres de tests, runs CI et contrôles d’artefacts ci-dessous conservent leurs révisions historiques nommées ; ils ne qualifient pas ce commit source ultérieur. Avec stateDir, quatre outils durables complètent les dix outils historiques : plan immuable, confirmation MCP input_required signée, reprise explicite, statut paginé sans écriture et rollback conservateur. La garantie est observable_state_reconciled, jamais exactement une fois ni atomique sur plusieurs fichiers.",
+      "deliveryNote": "Version 0.4.0. Consultez le risque et le volume à transférer avant confirmation, puis exportez le bilan local en JSON ou HTML. Les lectures SFTP par plages et les listes compactes sont disponibles. Les mesures historiques restent liées à leurs révisions. Le déploiement réconcilie l’état observable sans garantir une opération atomique sur plusieurs fichiers.",
       "metrics": [
         {
           "value": "672",
@@ -570,14 +570,14 @@
             "Rollback refusé lorsqu’une modification tierce est détectée.",
             "Aucune suppression miroir activée par défaut."
           ],
-          "evidence": "Le retour arrière se limite aux fichiers durablement acquittés ; les modifications tierces sont refusées. Aucun gain de volume ni de durée n’est revendiqué."
+          "evidence": "Comparaison SHA-256, bilan des fichiers inchangés et risque motivé. La restauration refuse les modifications tierces. La qualification des incidents en production reste ouverte."
         },
         {
           "id": "E",
           "priority": "P1",
-          "status": "planned",
+          "status": "delivered",
           "title": "Lecture par ranges et rapports durables",
-          "summary": "Compléter le contrat livré par des offsets documentés et des rapports détaillés consultables.",
+          "summary": "Lire du texte UTF-8 par pages SFTP et exporter un rapport local depuis un plan ou une opération.",
           "effort": "Moyen",
           "dependencies": [
             "C",
@@ -588,12 +588,12 @@
             "Lire un grand fichier par pages sans suffixe inaccessible.",
             "Documenter unités, limites et stockage hors de la racine web."
           ],
-          "evidence": "Les lectures par plages restent prévues. Le statut des opérations durables fait déjà partie de C ; cette étape de la feuille de route ne rend pas l’outil de statut existant indisponible."
+          "evidence": "ftp_read accepte offset_bytes sur SFTP, avec 8192 octets par page. La commande evidence génère du JSON ou du HTML sans connexion distante."
         },
         {
           "id": "F",
           "priority": "P1",
-          "status": "planned",
+          "status": "in_progress",
           "title": "Évaluations LLM et preuves reproductibles",
           "summary": "Évaluer des agents réels et ajouter les traces locales masquées, au-delà de la conformité scriptée livrée.",
           "effort": "Moyen à élevé",
@@ -609,7 +609,7 @@
             "Traces JSONL locales sans contenu de fichiers ni secrets.",
             "Documenter les transports exécutés et les limites de qualification."
           ],
-          "evidence": "F0 livre 43 scénarios scriptés. Aucun modèle ni provider appelé ; 48 SPEC complètes et 24 cas de modèles réels restent NOT_RUN. Traces et runner LLM restent cibles."
+          "evidence": "F0 couvre 43 scénarios scriptés. Le banc rejoue les traces signées de Claude Code, Codex CLI et Gemini CLI. Les 48 SPEC complètes et 24 cas de modèles réels restent NOT_RUN."
         }
       ],
       "quality": [
@@ -988,16 +988,16 @@
     "en": {
       "schemaVersion": 1,
       "project": "ftp-deploy-mcp",
-      "version": "0.3.4",
+      "version": "0.4.0",
       "updated": "12 December 2026",
       "repository": "https://github.com/alebgl77/ftp-deploy-mcp",
-      "head": "6b5b4de17b74ff83dc91c3c1ed24f27073c47325",
+      "head": "340f7e509ab2c78b9804b60c39c2532d624f80b4",
       "scope": "Base architecture and optional durable workflow · historical evidence by revision",
       "baseToolCount": 10,
       "durableToolCount": 4,
       "toolCount": 14,
       "summary": "Inspect and transfer files on FTP, FTPS or SFTP servers with 10 built-in tools. Enable stateDir for 4 more tools to plan, apply, track and roll back changes.",
-      "deliveryNote": "Version 0.3.4. Optional SFTP compression after authentication. The test totals, CI runs and artifact checks below retain their named historical revisions; they do not qualify this later source commit. With stateDir, four durable tools complement the ten legacy tools: immutable plan, signed MCP input_required confirmation, explicit resume, write-free paginated status and conservative rollback. The guarantee is observable_state_reconciled, never exactly-once or multi-file atomic.",
+      "deliveryNote": "Version 0.4.0. Review risk and transfer volume before confirmation, then export a local JSON or HTML report. SFTP range reads and compact listings are available. Historical measurements apply to their named revisions. Deployment reconciles observable state without guaranteeing multi-file atomicity.",
       "metrics": [
         {
           "value": "672",
@@ -1553,14 +1553,14 @@
             "Refuse rollback when a third-party modification is detected.",
             "Do not enable mirror deletion by default."
           ],
-          "evidence": "Rollback is limited to durably acknowledged files; third-party drift is refused. No volume or duration improvement is claimed."
+          "evidence": "SHA-256 comparison, skipped files and risk reasons. Rollback refuses third-party changes. Production incident qualification remains open."
         },
         {
           "id": "E",
           "priority": "P1",
-          "status": "planned",
+          "status": "delivered",
           "title": "Range reads and durable reports",
-          "summary": "Extend the delivered contract with documented offsets and queryable detailed reports.",
+          "summary": "Read UTF-8 text in SFTP pages and export an offline report for a plan or operation.",
           "effort": "Medium",
           "dependencies": [
             "C",
@@ -1571,12 +1571,12 @@
             "Read a large file in pages without an inaccessible suffix.",
             "Document units, limits and storage outside the web root."
           ],
-          "evidence": "Range reads remain planned. Durable operation status is already part of C; this roadmap item does not make the existing status tool unavailable."
+          "evidence": "ftp_read accepts offset_bytes on SFTP, with 8192 bytes per page. The evidence command produces JSON or HTML without a remote connection."
         },
         {
           "id": "F",
           "priority": "P1",
-          "status": "planned",
+          "status": "in_progress",
           "title": "LLM evaluations and reproducible evidence",
           "summary": "Evaluate real agents and add redacted local traces beyond delivered scripted conformance.",
           "effort": "Medium to high",
@@ -1592,7 +1592,7 @@
             "Keep local JSONL traces without file content or secrets.",
             "Document executed transports and qualification limits."
           ],
-          "evidence": "F0 delivers 43 scripted scenarios. No model or provider called; 48 full SPEC cases and 24 real-model cases remain NOT_RUN. Traces and an LLM runner remain targets."
+          "evidence": "F0 covers 43 scripted scenarios. The benchmark replays signed traces from Claude Code, Codex CLI and Gemini CLI. The 48 full SPEC cases and 24 real-model cases remain NOT_RUN."
         }
       ],
       "quality": [

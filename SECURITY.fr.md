@@ -69,12 +69,12 @@ courses sur un serveur malveillant. Ces limites sont décrites dans le
 
 Les cinq dépendances directes de production utilisent des versions exactes.
 `package-lock.json` est l'unique référence du graphe source, livrée dans
-l'archive d'installation source de 90 fichiers. Utilisez
+l'archive d'installation source de 91 fichiers. Utilisez
 `npm ci --omit=dev --ignore-scripts` après extraction et conservez ce fichier.
 Toute modification exige une revue du graphe complet, de ses URL et intégrités,
 puis les contrôles du [guide de publication](./docs/RELEASE.fr.md).
 
-Le paquet npm de 89 fichiers ne contient aucun verrouillage. Une ancienne tentative
+Le paquet npm de 90 fichiers ne contient aucun verrouillage. Une ancienne tentative
 de qualification avec npm 10.9.8 a changé dix dépendances de production ; ce candidat
 refusé constitue une preuve historique, pas une affirmation sur la disponibilité
 actuelle au registre. Chaque nouveau candidat doit passer le contrôle du graphe

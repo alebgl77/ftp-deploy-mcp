@@ -209,7 +209,7 @@ async function startFtpsServer(root, { disconnectOnRead = false } = {}) {
   };
 }
 
-function ftpIdentityChild(server, dir) {
+function ftpMutationChild(server, dir, run) {
   const env = { ...process.env, NODE_EXTRA_CA_CERTS: certPath };
   delete env.NODE_TLS_REJECT_UNAUTHORIZED;
   delete env.NODE_OPTIONS;
@@ -220,26 +220,13 @@ function ftpIdentityChild(server, dir) {
     import fs from "node:fs";
     import path from "node:path";
     import { connect } from ${JSON.stringify(new URL("../src/adapters/ftp.js", import.meta.url).href)};
+    import { promoteVerifiedStage } from ${JSON.stringify(new URL("../src/transfers.js", import.meta.url).href)};
     const remote = ${JSON.stringify(remote)};
     let adapter;
     try {
       adapter = await connect(${JSON.stringify(config)});
-      const stage = "/stage.tmp";
-      const target = "/target.txt";
-      fs.writeFileSync(path.join(remote, "stage.tmp"), "original");
-      fs.writeFileSync(path.join(remote, "target.txt"), "preserve");
-      const renameIdentity = await adapter.inspectFile(stage, { maxBytes: 8 });
-      fs.writeFileSync(path.join(remote, "stage.tmp"), "intruder");
-      const renameError = await adapter.rename(stage, target, { staged: true, createParents: false,
-        identity: renameIdentity.identity }).then(() => null, (error) => error);
-      fs.writeFileSync(path.join(remote, "stage.tmp"), "original");
-      const deleteIdentity = await adapter.inspectFile(stage, { maxBytes: 8 });
-      fs.writeFileSync(path.join(remote, "stage.tmp"), "intruder");
-      const deleteError = await adapter.deleteFile(stage, { identity: deleteIdentity.identity })
-        .then(() => null, (error) => error);
-      console.log(JSON.stringify({ renameCode: renameError?.code, deleteCode: deleteError?.code,
-        target: fs.readFileSync(path.join(remote, "target.txt"), "utf8"),
-        stage: fs.readFileSync(path.join(remote, "stage.tmp"), "utf8") }));
+      const run = ${run.toString()};
+      console.log(JSON.stringify(await run(adapter, remote, promoteVerifiedStage)));
     } finally { await adapter?.close(); }
   `;
   return new Promise((resolve, reject) => {
@@ -356,11 +343,55 @@ test("FTPS durable mutations revalidate hashed identity immediately before RNFR 
   const dir = scratch(t);
   const server = await startFtpsServer(path.join(dir, "remote"));
   try {
-    const result = await ftpIdentityChild(server, dir);
+    const result = await ftpMutationChild(server, dir, async (adapter, remote) => {
+      const stage = "/stage.tmp";
+      const target = "/target.txt";
+      fs.writeFileSync(path.join(remote, "stage.tmp"), "original");
+      fs.writeFileSync(path.join(remote, "target.txt"), "preserve");
+      const renameIdentity = await adapter.inspectFile(stage, { maxBytes: 8 });
+      fs.writeFileSync(path.join(remote, "stage.tmp"), "intruder");
+      const renameError = await adapter.rename(stage, target, { staged: true, createParents: false,
+        identity: renameIdentity.identity }).then(() => null, (error) => error);
+      fs.writeFileSync(path.join(remote, "stage.tmp"), "original");
+      const deleteIdentity = await adapter.inspectFile(stage, { maxBytes: 8 });
+      fs.writeFileSync(path.join(remote, "stage.tmp"), "intruder");
+      const deleteError = await adapter.deleteFile(stage, { identity: deleteIdentity.identity })
+        .then(() => null, (error) => error);
+      return { renameCode: renameError?.code, deleteCode: deleteError?.code,
+        target: fs.readFileSync(path.join(remote, "target.txt"), "utf8"),
+        stage: fs.readFileSync(path.join(remote, "stage.tmp"), "utf8") };
+    });
     assert.deepEqual(result, { renameCode: "TARGET_CHANGED", deleteCode: "TARGET_CHANGED",
       target: "preserve", stage: "intruder" });
     assert.equal(server.stats.commands.filter((command) => command === "RNFR").length, 0);
     assert.equal(server.stats.commands.filter((command) => command === "DELE").length, 0);
+  } finally { await server.close(); }
+});
+
+test("FTPS reconciles a lost rename reply on one control connection without claiming ownership", { timeout: 20000 }, async (t) => {
+  const dir = scratch(t);
+  const server = await startFtpsServer(path.join(dir, "remote"));
+  try {
+    const result = await ftpMutationChild(server, dir, async (adapter, remote, promoteVerifiedStage) => {
+      const temporary = "/.ftp-mcp-" + "a".repeat(32) + ".tmp";
+      const target = "/target.txt";
+      const lost = new Error("rename reply lost");
+      const uncertain = {
+        inspectFile: adapter.inspectFile,
+        async rename(...args) {
+          await adapter.rename(...args);
+          throw lost;
+        },
+      };
+      fs.writeFileSync(path.join(remote, temporary), "verified");
+      const { identity } = await adapter.inspectFile(temporary, { maxBytes: 8 });
+      const outcome = await promoteVerifiedStage({ adapter: uncertain, temporary, target, identity });
+      const offsetError = await adapter.readFile(target, 1, 3).catch((error) => error.code);
+      return { outcome, offsetError, final: fs.readFileSync(path.join(remote, target), "utf8") };
+    });
+    assert.deepEqual(result, { outcome: { bytes: 8, proof: "observed" }, offsetError: "INVALID_ARGUMENT", final: "verified" });
+    assert.equal(server.stats.logins, 1);
+    assert.equal(server.stats.commands.filter((verb) => verb === "RNTO").length, 1);
   } finally { await server.close(); }
 });
 
@@ -375,6 +406,101 @@ function clientKey(dir, name) {
   fs.writeFileSync(privateKeyPath, privateKey, { mode: 0o600 });
   return { privateKeyPath, publicKey: `${parsed.type} ${parsed.getPublicSSH().toString("base64")}` };
 }
+
+async function sftpFixture(t, options = {}, operation) {
+  const root = path.join(scratch(t), "remote");
+  const credentials = { user: "fixture", password: "fixture" };
+  const server = await startSftpServer({ root, ...credentials, ...options });
+  let adapter;
+  t.after(async () => {
+    try { await adapter?.close(); } finally { await server.close(); }
+  });
+  adapter = await connectSftp({
+    protocol: "sftp", host: "127.0.0.1", port: server.port, ...credentials,
+    hostKeySha256: server.hostKeySha256, root: "/",
+  }, operation);
+  return { root, adapter, stats: server.getStats };
+}
+
+test("SFTP reads only the requested range and one lookahead byte across short reads", { timeout: 20000 }, async (t) => {
+  const { root, adapter, stats } = await sftpFixture(t, { maxReadLength: 3001 });
+  const payload = crypto.randomBytes(1024 * 1024);
+  fs.writeFileSync(path.join(root, "large"), payload);
+  fs.writeFileSync(path.join(root, "empty"), "");
+  for (const [offset, limit] of [
+    [0, 32], [101, 8192], [32767, 65536], [0, payload.length], [payload.length - 8192, 8192],
+    [payload.length - 8191, 8192], [payload.length, 1], [payload.length + 1, 1],
+  ]) {
+    const before = stats();
+    const result = await adapter.readFile("/large", limit, offset);
+    const expected = payload.subarray(offset, offset + limit);
+    const truncated = offset + limit < payload.length;
+    assert.deepEqual(result, { buffer: expected, truncated });
+    assert.equal(stats().bytesRead - before.bytesRead, expected.length + Number(truncated));
+    assert.equal(stats().closes - before.closes, 1);
+    // Two root checks around REALPATH, then "/" and the file exactly once.
+    assert.equal(stats().lstats - before.lstats, 4);
+  }
+  assert.deepEqual(await adapter.readFile("/empty", 1), { buffer: Buffer.alloc(0), truncated: false });
+  const before = stats();
+  for (const [offset, limit] of [[-1, 1], [1.5, 1], [Number.MAX_SAFE_INTEGER, 1], [0, 1048577]]) {
+    await assert.rejects(adapter.readFile("/large", limit, offset), { code: "INVALID_ARGUMENT" });
+  }
+  assert.deepEqual(stats(), before);
+});
+
+test("SFTP read failures close the handle and never return a partial success", { timeout: 20000 }, async (t) => {
+  const { root, adapter, stats } = await sftpFixture(t, {
+    maxReadLength: 5,
+    onRead({ offset }) { if (offset > 0) throw new Error("fixture failure"); },
+  });
+  fs.writeFileSync(path.join(root, "file"), "first second");
+  await assert.rejects(adapter.readFile("/file", 10), { code: "TRANSPORT_ERROR" });
+  assert.equal(stats().closes, 1);
+  assert.equal(stats().bytesRead, 5);
+  assert.deepEqual(await adapter.readFile("/file", 3), { buffer: Buffer.from("fir"), truncated: true });
+});
+
+test("an interrupted SFTP read settles its worker without fetching a second block", { timeout: 20000 }, async (t) => {
+  const cancel = new AbortController();
+  const operation = createOperation({ signal: cancel.signal });
+  let reads = 0;
+  await assert.rejects(operation.run(async () => {
+    const { root, adapter } = await sftpFixture(t, { onRead() { reads++; cancel.abort(); } }, operation);
+    fs.writeFileSync(path.join(root, "file"), Buffer.alloc(65536));
+    await adapter.readFile("/file", 65536);
+  }), { code: "CANCELLED" });
+  await operation.settlement;
+  assert.equal(reads, 1);
+});
+
+test("SFTP reads and directory pages reject canonical root drift between operations", { timeout: 20000 }, async (t) => {
+  let moved = false;
+  const { root, adapter, stats } = await sftpFixture(t, { realPath: (p) => moved ? "/moved" : p });
+  fs.writeFileSync(path.join(root, "file"), "first");
+  await adapter.readFile("/file", 2);
+  moved = true;
+  await assert.rejects(adapter.readFile("/file", 2, 2), { code: "TARGET_CHANGED" });
+  await assert.rejects(adapter.listPage("/", { offset: 0, limit: 1, compare: () => 0 }), { code: "TARGET_CHANGED" });
+  assert.equal(stats().bytesRead, 3);
+  assert.equal(stats().closes, 1);
+});
+
+test("SFTP pages preserve full directory order, total and metadata across READDIR batches", { timeout: 20000 }, async (t) => {
+  const { root, adapter, stats } = await sftpFixture(t);
+  const compare = (a, b) => Number(b.type === "dir") - Number(a.type === "dir") || a.name.localeCompare(b.name);
+  const page = (offset, limit) => adapter.listPage("/", { offset, limit, compare });
+  assert.deepEqual(await page(0, 50), { entries: [], total: 0 });
+  for (let i = 0; i < 300; i++) fs.writeFileSync(path.join(root, "entry" + i), String(i));
+  fs.mkdirSync(path.join(root, "zz-last"));
+  const full = (await adapter.list("/")).sort(compare);
+  assert.equal(full[0].name, "zz-last");
+  for (const [offset, limit] of [[0, 1], [10, 50], [125, 150], [299, 2], [401, 20]]) {
+    const before = stats().closes;
+    assert.deepEqual(await page(offset, limit), { total: full.length, entries: full.slice(offset, offset + limit) });
+    assert.equal(stats().closes, before + 1);
+  }
+});
 
 test("sftpCompression accepts only booleans on SFTP servers", (t) => {
   const file = path.join(scratch(t), "config.json");

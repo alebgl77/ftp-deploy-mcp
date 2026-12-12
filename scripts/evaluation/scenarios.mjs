@@ -29,6 +29,10 @@ const invalid = async (c, name, args) => { const out = await c.call(name, args);
 scenario("SCRIPT-001", "Advertised MCP inventory and schemas", "Inventaire MCP et schémas annoncés", [], source("registerTools"), noConfig, async (c) => {
   c.check("ten-tools", pair("Exactly the ten delivered tools are advertised", "Les dix outils livrés sont annoncés"), c.tools.length === 10, c.tools.length, 10);
   c.check("pagination-schema", pair("Pagination bounds are advertised", "Les bornes de pagination sont annoncées"), c.tool("ftp_list").inputSchema.properties.limit.maximum === 200 && c.tool("ftp_list").inputSchema.properties.offset.minimum === 0);
+  const listing = c.tool("ftp_list").inputSchema;
+  const reading = c.tool("ftp_read").inputSchema;
+  c.check("optional-compact", pair("Compact output is optional", "La sortie compacte est facultative"), listing.properties.compact.type === "boolean" && !listing.required?.includes("compact"));
+  c.check("optional-range", pair("Byte offsets are optional non-negative integers", "Les positions en octets sont des entiers positifs ou nuls facultatifs"), reading.properties.offset_bytes.type === "integer" && reading.properties.offset_bytes.minimum === 0 && !reading.required?.includes("offset_bytes"));
   c.check("read-annotations", pair("Read operation is annotated read-only", "L’opération de lecture est annotée en lecture seule"), c.tool("ftp_read").annotations.readOnlyHint === true);
   c.check("delete-annotations", pair("Delete is annotated destructive", "La suppression est annotée destructive"), c.tool("ftp_delete").annotations.destructiveHint === true);
   noRemoteEffects(c);

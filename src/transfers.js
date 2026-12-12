@@ -265,11 +265,11 @@ export async function stageVerifiedSource(options) {
 
 async function observedPromotion(adapter, temporary, target, expected, identity, mode) {
   if (typeof adapter.inspectFile !== "function") return false;
-  const [staged, promoted] = await Promise.all([
-    adapter.inspectFile(temporary, { maxBytes: expected.bytes }),
-    adapter.inspectFile(target, { maxBytes: expected.bytes }),
-  ]);
+  // FTP/FTPS has one control channel. Overlapping inspections close that
+  // channel and make an otherwise observable rename impossible to reconcile.
+  const staged = await adapter.inspectFile(temporary, { maxBytes: expected.bytes });
   if (staged?.type !== "absent") return false;
+  const promoted = await adapter.inspectFile(target, { maxBytes: expected.bytes });
   const claimed = observationIdentity(identity);
   const destinationIdentity = claimed ? {
     canonicalRoot: claimed.canonicalRoot ?? claimed.root,

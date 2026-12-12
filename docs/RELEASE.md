@@ -2,7 +2,8 @@
 
 **English** | [Français](./RELEASE.fr.md)
 
-This guide documents **v0.3.4** and the qualification process for later releases.
+This guide covers release qualification on this branch. The **v0.4.0** links
+below let you verify each distribution independently.
 Published tags, package versions and artifacts remain immutable. Documentation
 changes on `main` do not update an already published package.
 
@@ -10,14 +11,14 @@ changes on `main` do not update an already published package.
 
 | Channel | Version reference | What the reference establishes |
 |---|---|---|
-| GitHub | [v0.3.2 release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.2) | Published source tag and the assets actually listed on that release. |
-| npm | [0.3.2 metadata](https://registry.npmjs.org/ftp-deploy-mcp/0.3.2) | Published package identity, tarball, SHA512 integrity and provenance metadata. |
-| Official MCP Registry | [0.3.2 entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.2) | Active server entry pointing to npm `ftp-deploy-mcp@0.3.2`. |
+| GitHub | [v0.4.0 release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.4.0) | Published source tag and the assets actually listed on that release. |
+| npm | [0.4.0 metadata](https://registry.npmjs.org/ftp-deploy-mcp/0.4.0) | Published package identity, tarball, SHA512 integrity and provenance metadata. |
+| Official MCP Registry | [0.4.0 entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.4.0) | Active server entry pointing to npm `ftp-deploy-mcp@0.4.0`. |
 
-These exact-version records were checked for this documentation update. They
-establish availability, not a new install qualification, locked future npm
-dependency resolution or a passing CI run on a later `main` commit. Historical
-pending-publication statements in older changelog entries describe their date.
+The [npm release](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907144787)
+and [MCP publication](https://github.com/alebgl77/ftp-deploy-mcp/actions/runs/48907717197)
+qualified 89 npm files for v0.3.4. The file counts in the procedure below
+apply to this branch. Recheck the installed dependency graph for every candidate.
 
 Check available source assets on [GitHub Releases](https://github.com/alebgl77/ftp-deploy-mcp/releases/latest).
 The npm and MCP workflows are manual (`workflow_dispatch`); do not dispatch
@@ -81,18 +82,17 @@ prerequisites do not establish whether a GitHub source release is ready.
 
 ## Version and changelog gate
 
-For a review of published v0.3.2, verify the existing values below without
+For a review of published v0.4.0, verify the existing values below without
 rewriting its tag, date or artifacts. For a new release, use a new reviewed
 version and its actual publication date throughout these gates:
 
 1. Keep `version` in [package.json](../package.json), the root and root-package
-   metadata of `package-lock.json`, and `server.json` aligned (`0.3.4` for the
-   current release). The source lockfile
+   metadata of `package-lock.json`, and `server.json` aligned. The source lockfile
    is the sole authoritative lockfile; do not keep a parallel `npm-shrinkwrap.json`.
 2. Set the MCP server's reported version to the same value. Search the source
    and generated metadata for stale release strings; expected historical
    references in the changelog are exempt.
-3. The current paired heading is `## [0.3.4] - 2026-12-12` in
+3. Use matching release headings such as `## [0.4.0] - 2026-12-12` in
    [CHANGELOG.md](../CHANGELOG.md) and [CHANGELOG.fr.md](../CHANGELOG.fr.md).
    For a new release, add its actual valid calendar date and preserve all
    published history. Do not backdate or rewrite an existing release entry.
@@ -106,7 +106,7 @@ version and its actual publication date throughout these gates:
    their respective publications.
 
 Use a dedicated release commit for a new version. Never move or reuse any
-published tag, including v0.3.2.
+published tag, including v0.4.0.
 
 ## Review the source and installed dependency graphs
 
@@ -138,14 +138,14 @@ No dependency code is imported by this verifier.
 
 ## Qualify the source installation archive
 
-There are two fixed distributions. A `ftp-deploy-mcp-0.3.4-source.tar.gz` candidate contains
-90 regular files under `package/`, including the source lock. It is an
+There are two fixed distributions. A `ftp-deploy-mcp-<version>-source.tar.gz` candidate contains
+91 regular files under `package/`, including the source lock. It is an
 installation archive, not the complete repository: tests, maintainer scripts and
 the HTML guide remain in the repository. GitHub's automatic source ZIP/tar
 contains the complete repository. The separate npm archive
-`ftp-deploy-mcp-0.3.4.tgz` contains 89 files and no lockfile.
+`ftp-deploy-mcp-<version>.tgz` contains 90 files and no lockfile.
 
-Capture all 90 reviewed source files before installation, tests or packing.
+Capture all 91 reviewed source files before installation, tests or packing.
 Keep the portable inventory outside the checkout and retain its original SHA256
 independently of any generated proof. A source-only snapshot qualifies a pre-tag
 candidate; publication requires the actual clean tracked tag/event checkout.
@@ -203,17 +203,17 @@ renaming an archive cannot change its distribution.
 An earlier qualification attempt with npm 10.9.8 changed ten production
 dependencies. Retain that failed candidate and its reports as historical
 regression evidence; they do not describe current registry availability.
-Published v0.3.2 is linked above. Every new npm candidate must still pass its
+Published v0.4.0 is linked above. Every new npm candidate must still pass its
 own installed-graph gate; a match establishes only the tested environment/date,
 not reproducibility of future npm installs. To inspect a separate candidate with the original
-90-file source inventory:
+91-file source inventory:
 
 ```bash
 npm pack --ignore-scripts --json --pack-destination "$release_tmp" > "$release_tmp/npm-pack.json"
 node scripts/release-artifact.mjs preflight "$release_tmp/npm-pack.json" --source-root "$source_root" --inventory "$inventory" --inventory-sha256 "$inventory_sha256" --distribution npm
 ```
 
-Inspection checks all 89 npm files against the source; the source lock remains
+Inspection checks all 90 npm files against the source; the source lock remains
 external authority. Install this exact npm candidate in an isolated prefix with
 scripts disabled, then invoke `release-graph.mjs` with `--product-root` pointing
 to `<prefix>/node_modules/ftp-deploy-mcp` and `--install-root` to the prefix.
@@ -243,7 +243,7 @@ extracted to disk during inspection.
 | Compressed archive | 8 MiB |
 | Complete decoded TAR, headers and padding included | 32 MiB |
 | Each expected or extracted file | 1 MiB |
-| Complete inspection | 90 seconds |
+| Complete inspection per attempt | 90 seconds |
 | Each tar invocation | 15 seconds, or the shorter remaining budget |
 
 These are input/output/time limits, not an exact memory bound. The deadline is
@@ -303,7 +303,7 @@ consumer smoke checks or `--runtime`. `NPM_TOKEN`, when needed for bootstrap,
 exists only in the final npm publish step. The MCP workflow uses the same job
 separation. Its nonprivileged job first captures the inventory, then `fetch-npm`
 verifies registry identity and SHA512, requires the fixed official HTTPS URL,
-downloads within the 8 MiB/time bounds and inspects all 89 files. It installs that
+downloads within the 8 MiB/time bounds and inspects all 90 files. It installs that
 actual download without scripts, checks the graph and runs consumer checks. The
 job output retains this qualified archive's original integrity. The privileged
 job receives it and requires it from the registry again before authentication:
@@ -320,7 +320,7 @@ event-pinned checkout supplies the published `server.json`.
 
 For a new version, use the final independently qualified and reviewed commit,
 require its complete public CI, then create a new release. Do not recreate
-published v0.3.2. Retain the exact validated source archive bytes for the new
+published v0.4.0. Retain the exact validated source archive bytes for the new
 version. Prepare `SHA256SUMS` for this archive,
 the standalone bilingual HTML guide and final evidence/SBOM; upload only these
 verified files. Publish EN/FR notes that accurately describe the source scope,
@@ -334,7 +334,7 @@ GitHub release alone does not establish either registry's availability.
 
 ## Publish npm
 
-This procedure is for a **new, qualified version**. Do not republish `0.3.2`.
+This procedure is for a **new, qualified version**. Do not republish `0.4.0`.
 After reviewing the new version in `package.json`, set `release_tag` to that
 version's exact `v`-prefixed tag and confirm it is not already published.
 
@@ -360,11 +360,8 @@ version's exact `v`-prefixed tag and confirm it is not already published.
    425, 429, 500, 502, 503 and 504 plus transport/timeouts; valid
    `Retry-After` guidance on 429/503 is honored within the remaining deadline.
    Other statuses, redirects, invalid JSON, identity drift and integrity
-   mismatch fail immediately. The one-shot npm archive qualification performed
-   later by the MCP workflow intentionally remains non-retrying under its
-   separate 90-second inspection budget. A failed check after publish does
-   **not** prove npm publication failed: inspect the exact version before doing
-   anything else, and do not rerun npm publication blindly.
+   mismatch fail immediately. If verification fails after upload, check the
+   exact public version before deciding whether any further action is needed.
 6. For the first-publish bootstrap, configure Trusted Publishing and revoke and
    remove the token immediately after success. For later releases, leave
    `NPM_TOKEN` absent so npm authenticates with GitHub OIDC. Verify the trust
@@ -373,9 +370,9 @@ version's exact `v`-prefixed tag and confirm it is not already published.
 7. Verify the public artifact independently:
 
 ```bash
-npm view ftp-deploy-mcp@0.3.4 name version mcpName dist.integrity
-npm view ftp-deploy-mcp@0.3.4 dist.tarball
-npx -y ftp-deploy-mcp@0.3.4 --version
+npm view ftp-deploy-mcp@0.4.0 name version mcpName dist.integrity
+npm view ftp-deploy-mcp@0.4.0 dist.tarball
+npx -y ftp-deploy-mcp@0.4.0 --version
 ```
 
 These verification examples target the existing release; substitute the new
@@ -389,10 +386,21 @@ changelog entry. Do not move or reuse a published tag.
 
 ## Publish to the MCP registry
 
-Version 0.3.2 is already listed in the Official MCP Registry. For a new version,
+Version 0.4.0 is already listed in the Official MCP Registry. For a new version,
 publish only after separate npm qualification, including the installed graph.
-The MCP workflow downloads and qualifies the actual published npm archive again;
-identity alone is insufficient:
+The MCP workflow downloads and verifies the published npm archive again.
+
+The `fetch-npm` command allows up to three inspections of 90 seconds each.
+Only HTTP 404 from the fixed tarball URL after successful metadata verification
+triggers a new inspection. The command waits 60 seconds before the second
+attempt and 180 seconds before the third. Each attempt rechecks the checkout,
+source inventory, exact version, tarball URL and original SHA512. Metadata
+errors, redirects, other HTTP failures and invalid bytes stop qualification
+immediately. A pending archive produces no proof or publication.
+
+The separate publish job has 25 minutes. Before authentication it rechecks
+the qualified SHA512 in a 16-minute step, allowing the full 15-minute npm
+verification window.
 
 1. Review `server.json` against schema `2025-12-11`; it must agree with the tag,
    source lockfile root/root-package versions, runtime version, npm identifier,

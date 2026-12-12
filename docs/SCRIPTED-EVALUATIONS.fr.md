@@ -157,12 +157,73 @@ cas avec modèle réel ne sont pas déclarés réussis par ces sous-cas scripté
 Aucun adaptateur fournisseur n’est implémenté.
 
 `scenario_locale` et `requested_locale` ne prouvent pas seuls une sortie traduite.
-La vérification compare les dix titres/descriptions et 29 descriptions de champs
+La vérification compare les dix titres/descriptions et 31 descriptions de champs
 au catalogue sélectionné, en conservant les IDs d’outils/champs et enums de
 protocole. `runtime_locale_verified` par scénario exige en plus un échantillon
 de texte métier. L’indicateur global exige toutes les métadonnées et au moins
 deux réussites/deux erreurs par langue. La référence a observé huit réussites
 et onze erreurs par langue. Les messages non échantillonnés ne sont pas qualifiés.
+
+## Évaluation facultative avec un hôte équipé d’un modèle
+
+Le [banc d’essai](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/scripts/evaluation/agent-benchmark.mjs)
+reprend les dix questions XML en lecture seule et les fichiers de test du dépôt.
+Il ne lance aucun client, ne demande aucun identifiant et n’appelle aucun
+modèle. Un hôte distinct peut connecter Claude Code, Codex CLI ou Gemini CLI
+au serveur stdio. Les sessions ainsi lancées peuvent être facturées par le
+fournisseur. Les deux serveurs simulés lisent les mêmes données en mémoire,
+sans connexion réseau.
+
+1. Dans une copie de confiance, lancer `node scripts/evaluation/agent-benchmark.mjs prompts fr`.
+   Conserver `fixtureSha256`. Utiliser `en` pour l’anglais. La commande fournit
+   uniquement les numéros et textes des questions avec la version, la langue
+   et l’empreinte du jeu d’essai.
+2. Dans un hôte isolé, configurer la commande MCP `node` avec les arguments
+   `["/chemin/absolu/vers/scripts/evaluation/agent-benchmark.mjs", "serve", "fr"]`.
+   Donner à l’agent uniquement ce serveur MCP. Désactiver le terminal,
+   l’accès aux fichiers, le Web et les autres outils. Garder hors de sa vue le
+   dépôt, les réponses XML et la clé de signature. Ouvrir une nouvelle
+   conversation par question, avec le même modèle.
+3. L’hôte relève chaque réponse finale, la durée en millisecondes et les appels
+   ordonnés au format `{name, arguments}`. Retirer uniquement le préfixe propre
+   au client. Conserver les appels en échec. En cas d’inaction, consigner une
+   réponse vide et une liste vide. Indiquer le nombre total de tokens et le
+   modèle résolu si connus, sinon `null`. L’hôte doit relever ces informations
+   indépendamment du modèle.
+4. Signer et noter une trace complète par client et par langue. Cet exemple
+   Node s’exécute sur l’hôte. Utiliser une clé de signature Ed25519 dédiée et
+   garder les clés des fournisseurs hors de cette procédure.
+
+```js
+import { sign } from "node:crypto"
+const trace = {
+  schema: 1, client, clientVersion, model, resolvedModel, locale, fixtureSha256,
+  cases: observations.map(({ id, answer, durationMs, tokens, calls }) =>
+    ({ id, answer, durationMs, tokens, calls }))
+}
+const signature = sign(null, Buffer.from(JSON.stringify(trace)), privateKey).toString("base64")
+const envelope = JSON.stringify({ trace, signature })
+```
+
+Transmettre l’enveloppe UTF-8 sur l’entrée standard de
+`node scripts/evaluation/agent-benchmark.mjs score <trusted-spki-base64>`.
+Obtenir la clé publique DER en base64 par un canal de confiance indépendant.
+Les identifiants client admis sont `claude-code`, `codex-cli`, `gemini-cli` et
+`test-double`. Chaque trace est limitée à 128 Kio et doit comprendre les dix
+numéros distincts de 1 à 10. Prévoir au plus huit appels par question et
+512 caractères par réponse. Une trace invalide donne le code de sortie 2.
+
+La réussite exige la réponse exacte après retrait des espaces périphériques,
+les arguments demandés et une réexécution locale sans erreur. Les lectures du
+catalogue peuvent être permutées après le listage. Un appel inattendu fait
+échouer la question. Un outil hors liste ne s’exécute jamais. Le code de sortie
+1 indique au moins un échec. Le rapport omet réponses et arguments. Utiliser
+uniquement des identifiants publics pour les versions et modèles.
+`replayFixtureBytes` compte les octets lus en mémoire pendant la réexécution.
+Durées et tokens proviennent de l’hôte. `HOST_ATTESTED` vérifie sa signature
+sans prouver l’identité du fournisseur ni l’exécution réelle du modèle.
+`TEST_DOUBLE` teste uniquement le dispositif. Vérifier les deux langues hors
+ligne avec `node --test test/agent-benchmark.test.mjs`.
 
 ## Mesures
 

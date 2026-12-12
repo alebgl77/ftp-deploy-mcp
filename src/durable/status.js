@@ -1,7 +1,8 @@
-import { decode } from "../state/codec.mjs";
+import { sha256 } from "../state/codec.mjs";
 import { createWorkflowPolicy, temporaryWarnings } from "../workflow/events.mjs";
 import { decodePlan, unchanged } from "../workflow/model.mjs";
 import { Counts, Guarantees, StatusInputSchema, StatusOutputSchema } from "./schemas.js";
+import { summarizePlan } from "./plan.js";
 import { DurableFailure, asDurableFailure, openDurableState } from "./state.js";
 
 export const STATUS_STRUCTURED_BUDGET = 18 * 1024;
@@ -27,37 +28,23 @@ function uncertain(file) {
   return false;
 }
 
-function operationRows(plan, state) {
+function statusRows(plan, state, includeHashes) {
   return plan.files.map((file, index) => {
-    const row = state.files[index];
+    const row = state?.files[index];
     return {
       index,
       local_path: file.localPath,
       remote_path: file.remotePath,
       bytes: file.bytes,
       before_kind: file.before.kind,
-      state: row.state.toLowerCase(),
-      backup: row.backup.toLowerCase(),
-      apply_attempts: attempts(row.apply),
-      recovery_attempts: attempts(row.recovery),
-      uncertain: uncertain(row),
+      ...(includeHashes ? { before_sha256: file.before.sha256 ?? null, planned_sha256: file.sha256 } : {}),
+      state: state ? row.state.toLowerCase() : unchanged(file) ? "skipped" : "pending",
+      backup: state ? row.backup.toLowerCase() : "none",
+      apply_attempts: state ? attempts(row.apply) : 0,
+      recovery_attempts: state ? attempts(row.recovery) : 0,
+      uncertain: state ? uncertain(row) : false,
     };
   });
-}
-
-function plannedRows(plan) {
-  return plan.files.map((file, index) => ({
-    index,
-    local_path: file.localPath,
-    remote_path: file.remotePath,
-    bytes: file.bytes,
-    before_kind: file.before.kind,
-    state: unchanged(file) ? "skipped" : "pending",
-    backup: "none",
-    apply_attempts: 0,
-    recovery_attempts: 0,
-    uncertain: false,
-  }));
 }
 
 function counts(rows) {
@@ -73,21 +60,21 @@ function fittedOutput(base, rows, offset, limit) {
   const pageRows = [];
   const total = rows.length;
   const available = rows.slice(offset, Math.min(total, offset + limit));
-  const candidate = () => {
-    const count = pageRows.length;
+  const page = (count) => {
     const nextOffset = offset + count < total ? offset + count : null;
-    return { ...base, page: { offset, requested_limit: limit, count, total,
-      has_more: nextOffset !== null, next_offset: nextOffset }, files: [...pageRows] };
+    return { offset, requested_limit: limit, count, total, has_more: nextOffset !== null, next_offset: nextOffset };
   };
+  // Only the page counters and one new row change at each step. Measure each
+  // file once even when the caller requests a full page of long paths.
+  const fixedBytes = Buffer.byteLength(JSON.stringify({ ...base, page: {}, files: [] })) - 2;
+  let rowBytes = 0;
   for (const row of available) {
+    rowBytes += Buffer.byteLength(JSON.stringify(row)) + (pageRows.length ? 1 : 0);
+    if (fixedBytes + rowBytes + Buffer.byteLength(JSON.stringify(page(pageRows.length + 1))) > STATUS_STRUCTURED_BUDGET) break;
     pageRows.push(row);
-    if (Buffer.byteLength(JSON.stringify(candidate())) > STATUS_STRUCTURED_BUDGET) {
-      pageRows.pop();
-      break;
-    }
   }
-  const output = candidate();
-  if (Buffer.byteLength(JSON.stringify(output)) > STATUS_STRUCTURED_BUDGET) {
+  const output = { ...base, page: page(pageRows.length), files: pageRows };
+  if ((available.length && !pageRows.length) || Buffer.byteLength(JSON.stringify(output)) > STATUS_STRUCTURED_BUDGET) {
     throw new DurableFailure("DURABLE_STATE_LIMIT", "The status projection cannot fit its structured output budget.", { nextAction: "fix_config" });
   }
   return StatusOutputSchema.parse(output);
@@ -97,7 +84,9 @@ function completePhase(phase) {
   return ["COMPLETED", "COMPLETED_WITH_WARNINGS", "ROLLED_BACK", "ROLLBACK_WITH_WARNINGS"].includes(phase);
 }
 
-export async function statusFromStore({ store, durable, input, now = Date.now() } = {}) {
+// The offline exporter and MCP pages must use the same validated snapshot.
+// Only this projection leaves the state layer, never the source plan or journal.
+export async function statusSnapshotFromStore({ store, durable, input, now = Date.now() } = {}) {
   const args = checkedInput(input, durable.stateLimits.maxPlanFiles);
   if (!Number.isSafeInteger(now) || now < 0) throw new DurableFailure("INVALID_ARGUMENT", "The status clock is invalid.", { nextAction: "fix_input" });
   try {
@@ -106,60 +95,50 @@ export async function statusFromStore({ store, durable, input, now = Date.now() 
     const snapshot = await store.readStatusSnapshot(selector,
       (raw) => createWorkflowPolicy(decodePlan(raw, limits), limits));
     const { claim, planId, planBytes: raw, journalMetadata } = snapshot;
-    const captured = decode(raw, durable.stateLimits, durable.stateLimits.maxPlanBytes);
     const plan = decodePlan(raw, limits);
-
-    let rows;
-    let phase;
-    let journalSeq;
-    let operationId = null;
-    let applyBytes = 0;
-    let recoveryBytes = 0;
-    let warnings = 0;
-    let needsReconciliation = false;
-    let complete = false;
-    if (!claim) {
-      rows = plannedRows(plan);
-      phase = "planned";
-      journalSeq = 0;
-    } else {
-      operationId = claim.operationId;
-      const metadata = journalMetadata;
-      rows = operationRows(plan, metadata.state);
-      phase = metadata.state.phase.toLowerCase();
-      journalSeq = metadata.tip.seq;
-      applyBytes = metadata.state.applyCharged;
-      recoveryBytes = metadata.state.recoveryCharged;
-      warnings = temporaryWarnings(metadata.state);
-      needsReconciliation = rows.some((row) => row.uncertain) || warnings > 0;
-      complete = completePhase(metadata.state.phase);
-    }
+    const journalSeq = claim ? journalMetadata.tip.seq : 0;
     if (args.if_journal_seq !== undefined && args.if_journal_seq !== journalSeq) {
       throw new DurableFailure("STATUS_CHANGED", "Durable status changed since the requested journal sequence.", { retryable: true, nextAction: "status" });
     }
-    // Touching the decoded record ensures status never projects an unvalidated
-    // object even if a future codec implementation changes its clone behavior.
-    if (captured.serverAlias !== plan.serverAlias) throw new DurableFailure("DURABLE_STATE_CORRUPT", "Durable plan validation failed.", { nextAction: "offline_recovery" });
-    return fittedOutput({
+    const state = claim ? journalMetadata.state : null;
+    const planDigest = sha256(raw);
+    if (claim && (state?.planDigest !== planDigest || state.files.length !== plan.files.length)) {
+      throw new DurableFailure("DURABLE_STATE_CORRUPT", "The journal does not match the deployment plan.", { nextAction: "offline_recovery" });
+    }
+    const rows = statusRows(plan, state, args.include_hashes);
+    const warnings = state ? temporaryWarnings(state) : 0;
+    const { delta, risk } = summarizePlan(plan);
+    const base = {
       schema_version: 1,
       lookup: args.plan_id ? "plan" : "operation",
       plan_id: planId,
-      operation_id: operationId,
+      operation_id: claim ? claim.operationId : null,
       server: plan.serverAlias,
-      phase,
+      phase: state ? state.phase.toLowerCase() : "planned",
       expired: now >= plan.expiresAt,
       journal_seq: journalSeq,
-      complete,
-      needs_reconciliation: needsReconciliation,
+      journal_digest: claim ? journalMetadata.tip.hash : null,
+      plan_digest: planDigest,
+      delta,
+      risk,
+      complete: state ? completePhase(state.phase) : false,
+      needs_reconciliation: warnings > 0 || rows.some((row) => row.uncertain),
       counts: counts(rows),
-      apply_bytes_charged: applyBytes,
-      recovery_bytes_charged: recoveryBytes,
+      apply_bytes_charged: state ? state.applyCharged : 0,
+      recovery_bytes_charged: state ? state.recoveryCharged : 0,
       temporary_warnings: warnings,
       guarantees: Guarantees,
-    }, rows, args.offset, args.limit);
+    };
+    return { base, rows, args };
   } catch (error) {
     throw asDurableFailure(error);
   }
+}
+
+export async function statusFromStore(options) {
+  const { base, rows, args } = await statusSnapshotFromStore(options);
+  try { return fittedOutput(base, rows, args.offset, args.limit); }
+  catch (error) { throw asDurableFailure(error); }
 }
 
 export async function readDeploymentStatus(options = {}) {

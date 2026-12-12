@@ -20,7 +20,8 @@ function virtualNormalize(p) {
   return path.posix.normalize("/" + s);
 }
 
-export function startSftpServer({ root, user, password, publicKey, initialModes = {}, denyChmod = false, ignoreChmod = false, onWrite, realPath, algorithms, onHandshake }) {
+export function startSftpServer({ root, user, password, publicKey, initialModes = {}, denyChmod = false, ignoreChmod = false,
+  onWrite, writeDelayMs = 0, realPath, algorithms, onHandshake, onRead, maxReadLength = Infinity }) {
   const realRoot = path.resolve(root);
   // Windows cannot represent all POSIX mode bits. Track protocol metadata
   // there; on POSIX every reported mode comes from the real filesystem.
@@ -68,7 +69,8 @@ export function startSftpServer({ root, user, password, publicKey, initialModes 
     const hostKeySha256 =
       "SHA256:" +
       crypto.createHash("sha256").update(parsedHostKey.getPublicSSH()).digest("base64").replace(/=+$/, "");
-    const stats = { authenticationAttempts: 0, sftpSessions: 0, publicKeyAuthentications: 0, permissions: [], removes: [], renames: [] };
+    const stats = { authenticationAttempts: 0, sftpSessions: 0, publicKeyAuthentications: 0, permissions: [], removes: [], renames: [],
+      lstats: 0, bytesRead: 0, closes: 0 };
     const clients = new Set();
 
     const server = new Server({ hostKeys: [privateKey], algorithms }, (client) => {
@@ -161,6 +163,7 @@ export function startSftpServer({ root, user, password, publicKey, initialModes 
       });
 
       sftp.on("LSTAT", (reqid, p) => {
+        stats.lstats++;
         try {
           sftp.attrs(reqid, attrsFromStats(fs.lstatSync(toReal(p)), toReal(p)));
         } catch (err) {
@@ -187,20 +190,21 @@ export function startSftpServer({ root, user, password, publicKey, initialModes 
         } catch (err) {
           return fail(reqid, err);
         }
-        sftp.handle(reqid, makeHandle({ type: "dir", realPath, done: false }));
+        sftp.handle(reqid, makeHandle({ type: "dir", realPath, offset: 0 }));
       });
 
       sftp.on("READDIR", (reqid, handle) => {
         const h = getHandle(handle);
         if (!h || h.type !== "dir") return sftp.status(reqid, STATUS_CODE.FAILURE);
-        if (h.done) return sftp.status(reqid, STATUS_CODE.EOF);
-        h.done = true;
         let names = [];
         try {
-          names = fs.readdirSync(h.realPath).map((name) => {
+          h.names ??= fs.readdirSync(h.realPath);
+          if (h.offset >= h.names.length) return sftp.status(reqid, STATUS_CODE.EOF);
+          names = h.names.slice(h.offset, h.offset + 64).map((name) => {
             const st = fs.statSync(path.join(h.realPath, name));
             return { filename: name, longname: longname(name, st), attrs: attrsFromStats(st, path.join(h.realPath, name)) };
           });
+          h.offset += names.length;
         } catch (err) {
           return fail(reqid, err);
         }
@@ -235,7 +239,9 @@ export function startSftpServer({ root, user, password, publicKey, initialModes 
         const buf = Buffer.alloc(length);
         let bytesRead;
         try {
-          bytesRead = fs.readSync(h.fd, buf, 0, length, offset);
+          onRead?.({ offset, length });
+          bytesRead = fs.readSync(h.fd, buf, 0, Math.min(length, maxReadLength), offset);
+          stats.bytesRead += bytesRead;
         } catch (err) {
           return fail(reqid, err);
         }
@@ -254,12 +260,19 @@ export function startSftpServer({ root, user, password, publicKey, initialModes 
         } catch (err) {
           return fail(reqid, err);
         }
+        if (writeDelayMs > 0) {
+          setTimeout(() => {
+            if (getHandle(handle) === h) sftp.status(reqid, STATUS_CODE.OK);
+          }, writeDelayMs);
+          return;
+        }
         sftp.status(reqid, STATUS_CODE.OK);
       });
 
       sftp.on("CLOSE", (reqid, handle) => {
         const h = getHandle(handle);
         if (!h) return sftp.status(reqid, STATUS_CODE.FAILURE);
+        stats.closes++;
         if (h.type === "file" && typeof h.fd === "number") {
           try {
             fs.closeSync(h.fd);

@@ -20,6 +20,36 @@ import { DurableFailure, asDurableFailure, canonicalTargetIdentity, enrichDurabl
   pinSeparatedLocalRoot, revalidateCanonicalLocalRoot, workflowIdentity } from "./state.js";
 
 const binaryCompare = (left, right) => left < right ? -1 : left > right ? 1 : 0;
+const SENSITIVE_NAMES = new Set([".htaccess", ".htpasswd", ".user.ini", "web.config", "wp-config.php", "php.ini", ".env"]);
+
+// Derive the same advisory from an immutable plan at creation and on replay.
+// Counts describe planned payloads; revalidation, backups and retries still cost I/O.
+export function summarizePlan(plan) {
+  const delta = { changed_files: 0, changed_bytes: 0, skipped_files: 0, skipped_bytes: 0, observed_bytes: 0 };
+  let replacedFiles = 0;
+  let sensitiveFiles = 0;
+  for (const file of plan.files) {
+    delta.observed_bytes += file.before.bytes ?? 0;
+    if (unchanged(file)) {
+      delta.skipped_files++;
+      delta.skipped_bytes += file.bytes;
+      continue;
+    }
+    delta.changed_files++;
+    delta.changed_bytes += file.bytes;
+    if (file.before.kind === "file") replacedFiles++;
+    const name = path.posix.basename(file.remotePath).toLowerCase();
+    if (SENSITIVE_NAMES.has(name) || name.startsWith(".env.")) sensitiveFiles++;
+  }
+  const reasons = [];
+  if (plan.securityWarning !== null) reasons.push("transport_warning");
+  if (sensitiveFiles) reasons.push("sensitive_config");
+  if (delta.changed_files >= 100 || delta.changed_bytes >= 100 * 1024 * 1024) reasons.push("large_change");
+  if (replacedFiles) reasons.push("replacement");
+  const level = plan.securityWarning !== null || sensitiveFiles ? "high" : reasons.length ? "medium" : "low";
+  return { delta, risk: { level, reasons, sensitive_files: sensitiveFiles }, replacedFiles };
+}
+
 function immutable(value) {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     for (const child of Object.values(value)) immutable(child);
@@ -185,8 +215,7 @@ export async function buildDeploymentPlan({ loaded, input, adapter, operation, n
     const policy = createWorkflowPolicy(plan, identity.limits);
     const reservation = reservationFor(plan, identity.limits);
     const digest = createHash("sha256").update(bytes).digest("hex");
-    const unchangedFiles = files.filter(unchanged).length;
-    const newFiles = files.filter((file) => file.before.kind === "absent").length;
+    const { delta, risk, replacedFiles } = summarizePlan(plan);
     const output = immutable(PlanOutputSchema.parse({
       schema_version: 1,
       phase: "planned",
@@ -198,9 +227,11 @@ export async function buildDeploymentPlan({ loaded, input, adapter, operation, n
       expires_at_ms: expiresAt,
       total_files: files.length,
       total_bytes: totalBytes,
-      unchanged_files: unchangedFiles,
-      new_files: newFiles,
-      replaced_files: files.filter((file) => file.before.kind === "file" && !unchanged(file)).length,
+      unchanged_files: delta.skipped_files,
+      new_files: delta.changed_files - replacedFiles,
+      replaced_files: replacedFiles,
+      delta,
+      risk,
       backup_bytes: backupBytes,
       requires_confirmation: true,
       guarantees: Guarantees,

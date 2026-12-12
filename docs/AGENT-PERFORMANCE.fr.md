@@ -2,11 +2,7 @@
 
 [English](./AGENT-PERFORMANCE.md)
 
-Les optimisations réduisent les calculs locaux répétés dans le serveur MCP.
-Elles s'appliquent à tout client utilisant ses outils stdio, quel que soit le
-fournisseur du modèle. L'architecture, les noms des outils, les arguments, les
-schémas de réponse, la vérification des transferts, l'annulation et les limites
-d'admission sont conservés.
+Si le client exploite `structuredContent`, utilisez `compact: true` avec `ftp_list` pour éviter de répéter les noms dans le texte. Pour consulter un extrait SFTP, indiquez `offset_bytes` à `ftp_read`. Consultez les [limites de pagination](./RESOURCE-BOUNDS.fr.md#pagination) et le [protocole de comparaison des agents](./SCRIPTED-EVALUATIONS.fr.md).
 
 - L'adaptateur FTP/SFTP sélectionné est chargé au premier usage. Le coût de
   l'import est reporté à la première connexion ; les suivants utilisent le

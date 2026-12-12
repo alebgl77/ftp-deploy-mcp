@@ -5,7 +5,7 @@ import { createI18n } from "./i18n.js";
 import { createOperation, DEFAULT_OPERATION_TIMEOUT_MS } from "./operations.js";
 import { acquireAdmission } from "./admission.js";
 import { ERROR_CODES, NEXT_ACTIONS, appError, messageSpec, normalizeError, renderError } from "./errors.js";
-import { DURABLE_ERROR_CODES, Guarantees } from "./durable/schemas.js";
+import { DURABLE_ERROR_CODES, Guarantees, RiskLevels, RiskReasons } from "./durable/schemas.js";
 
 export const MAX_RESULT_BYTES = 25000;
 const observeSettlement = Symbol("observeSettlement");
@@ -184,13 +184,15 @@ const durableErrors = {
   "error.effects": ["none", "possible", "confirmed"],
   "error.phase": ["planned", "applying", "completed", "completed_with_warnings", "rolling_back", "rolled_back", "rollback_with_warnings"],
 };
-publicEnums.ftp_plan_deploy = { phase: ["planned"], protocol: ["ftp", "ftps", "sftp"], ...durableGuarantees, ...durableErrors };
+const planRiskEnums = { "risk.level": RiskLevels, "risk.reasons.*": RiskReasons };
+publicEnums.ftp_plan_deploy = { phase: ["planned"], protocol: ["ftp", "ftps", "sftp"], ...planRiskEnums, ...durableGuarantees, ...durableErrors };
 publicEnums.ftp_apply_deploy = {
   outcome: ["completed", "completed_with_warnings", "already_terminal", "status_only"],
   phase: ["applying", "completed", "completed_with_warnings", "rolling_back", "rolled_back", "rollback_with_warnings"],
   ...durableGuarantees, ...durableErrors,
 };
 publicEnums.ftp_deploy_status = {
+  ...planRiskEnums,
   lookup: ["plan", "operation"],
   phase: ["planned", "applying", "completed", "completed_with_warnings", "rolling_back", "rolled_back", "rollback_with_warnings"],
   "files.*.before_kind": ["absent", "file"],
@@ -324,6 +326,11 @@ export function createToolRegistry({ redactor, i18n = createI18n(), timeoutFor =
     const structured = raw.structuredContent === undefined ? undefined : redactStructured(raw.structuredContent, redactor, entry.name, i18n);
     const notices = (metadata.notices || []).map((text) => ({ type: "text", text: clean(text) }));
     let body = raw.content.map((item) => ({ type: "text", text: redactor.strictText(item.text ?? "") }));
+    // Only the locally computed numeric cursor is rendered after masking. A
+    // short numeric credential must not erase the next byte position.
+    if (metadata.readCursor) {
+      body[0].text = i18n.t("runtime.tools.read.range", metadata.readCursor) + "\n\n" + body[0].text;
+    }
     const renderBody = () => {
       if (metadata.page && structured) body = [{ type: "text", text: redactor.strictText(metadata.page(structured)) }];
     };
@@ -333,6 +340,10 @@ export function createToolRegistry({ redactor, i18n = createI18n(), timeoutFor =
     result.content = [...body, ...notices];
     let resultBytes;
     while ((resultBytes = utf8Size(result)) > MAX_RESULT_BYTES) {
+      // Do not advance a byte cursor past text removed by the final JSON budget.
+      if (metadata.readCursor) {
+        return failure(appError("OUTPUT_LIMIT", "runtime.tools.read.smallerPage"), id, state, notices.map((item) => item.text));
+      }
       // Render metadata, not marker-like remote text, identifies body/notices.
       let largest = -1;
       for (let index = 0; index < body.length; index++) {

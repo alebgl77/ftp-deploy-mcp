@@ -33,7 +33,7 @@ export const NPM_PACKAGE_FILES = Object.freeze([
   "src/state/records.mjs", "src/state/store.mjs", "src/state/writer.mjs",
   "src/workflow/model.mjs", "src/workflow/events.mjs", "src/workflow/budget.mjs",
   "src/durable/schemas.js", "src/durable/state.js", "src/durable/plan.js", "src/durable/status.js",
-  "src/durable/confirmation.js", "src/durable/engine.js", "src/durable-tools.js",
+  "src/durable/confirmation.js", "src/durable/engine.js", "src/durable-tools.js", "src/evidence.js",
   "src/locales/runtime.en.js", "src/locales/runtime.fr.js", "src/locales/errors.en.js", "src/locales/errors.fr.js",
   "docs/ERROR-CONTRACT.md", "docs/ERROR-CONTRACT.fr.md",
   "docs/SCRIPTED-EVALUATIONS.md", "docs/SCRIPTED-EVALUATIONS.fr.md",
@@ -63,6 +63,8 @@ export function validateFiles(files, distribution = "npm") {
   assert.equal(new Set(files).size, files.length, "Duplicate package path");
   assert.deepEqual([...files].sort(), [...distributionFiles(distribution)].sort(), "Package contents differ from the reviewed allowlist");
 }
+
+const SHA512_INTEGRITY = /^sha512-[A-Za-z0-9+/]{86}==$/;
 
 export function integrity(bytes) {
   return `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
@@ -325,7 +327,7 @@ export function inspectArtifact(file, options) {
   const distribution = options.distribution ?? "npm";
   const item = validatePack(JSON.parse(readBoundedFile(file, MAX_FILE_BYTES)), source.release, distribution);
   if (options.expectedIntegrity !== undefined) {
-    assert.match(options.expectedIntegrity, /^sha512-[A-Za-z0-9+/]{86}==$/, "Original build SHA512 is required");
+    assert.match(options.expectedIntegrity, SHA512_INTEGRITY, "Original build SHA512 is required");
     assert.equal(item.integrity, options.expectedIntegrity, "Packed integrity differs from the original build integrity");
   }
   const tarball = canonical(path.resolve(path.dirname(file), item.filename));
@@ -343,7 +345,7 @@ export function checkArtifact(record, options) {
   const checkpoint = budget(options);
   const source = approvedSource(options, checkpoint);
   const distribution = options.distribution ?? "npm";
-  assert.match(options.expectedIntegrity ?? "", /^sha512-[A-Za-z0-9+/]{86}==$/, "Original artifact SHA512 is required");
+  assert.match(options.expectedIntegrity ?? "", SHA512_INTEGRITY, "Original artifact SHA512 is required");
   const tarball = canonical(options.expectedTarball);
   assert.equal(tarball, options.expectedTarball, "Original canonical artifact path is required");
   assert.equal(path.basename(tarball), artifactFilename(source.release, distribution), "Unexpected artifact filename");
@@ -403,17 +405,26 @@ export function registryTarballURL(release) {
   return `https://registry.npmjs.org/${release.name}/-/${artifactFilename(release, "npm")}`;
 }
 
+// npm can expose exact-version metadata minutes before its tarball is available.
+// Only an actual 404 from that tarball URL qualifies for a delayed inspection.
+class RegistryArchivePending extends Error {}
+const PROPAGATION_DELAYS_MS = [60_000, 180_000];
+
 export async function downloadRegistryArchive(url, { fetchImpl = fetch, checkpoint = budget() } = {}) {
   assertReleaseToolchain();
   assert.match(url, /^https:\/\/registry\.npmjs\.org\/ftp-deploy-mcp\/-\/ftp-deploy-mcp-\d+\.\d+\.\d+\.tgz$/, "Only the fixed official npm tarball URL is allowed");
-  const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(checkpoint()) });
+  const response = await fetchImpl(url, {
+    redirect: "error", signal: AbortSignal.timeout(checkpoint()), headers: { "Cache-Control": "no-cache" },
+  });
   let reader;
   const chunks = [];
   let size = 0;
   try {
     checkpoint();
-    assert.equal(response.status, 200, `npm tarball download failed: HTTP ${response.status}`);
+    assert.ok(!response.redirected, "Registry tarball redirect rejected");
     if (response.url) assert.equal(response.url, url, "Registry tarball URL changed");
+    if (response.status === 404) throw new RegistryArchivePending("npm tarball download failed: HTTP 404");
+    assert.equal(response.status, 200, `npm tarball download failed: HTTP ${response.status}`);
     const declared = response.headers?.get("content-length");
     if (declared !== null && declared !== undefined) assert.ok(/^\d+$/.test(declared) && Number(declared) <= MAX_ARCHIVE_BYTES, "Registry tarball Content-Length exceeds byte bound");
     reader = response.body.getReader();
@@ -434,16 +445,35 @@ export async function downloadRegistryArchive(url, { fetchImpl = fetch, checkpoi
   return Buffer.concat(chunks, size);
 }
 
-export async function fetchNpmArtifact(file, options, { fetchImpl = fetch } = {}) {
+async function acquireRegistryArchive(options, { fetchImpl = fetch, waitForPropagation }) {
+  let expectedIntegrity = options.expectedIntegrity;
+  for (let attempt = 0; ; attempt++) {
+    // Revalidate the checked-out source and the *original* digest after every wait.
+    const checkpoint = budget(options);
+    const source = approvedSource(options, checkpoint);
+    const metadata = await verifyPublished(source.release, expectedIntegrity, {
+      fetchImpl, attempts: 1, now: options.now, deadlineMs: checkpoint(),
+    });
+    const url = registryTarballURL(source.release);
+    assert.equal(metadata.dist.tarball, url, "Registry metadata must name the fixed official npm tarball URL");
+    expectedIntegrity ??= metadata.dist.integrity;
+    try {
+      const archive = await downloadRegistryArchive(url, { fetchImpl, checkpoint });
+      return { archive, source, checkpoint, digest: expectedIntegrity };
+    } catch (error) {
+      const delay = PROPAGATION_DELAYS_MS[attempt];
+      if (!waitForPropagation || !(error instanceof RegistryArchivePending) || delay === undefined) throw error;
+      checkpoint();
+      await waitForPropagation(delay);
+    }
+  }
+}
+
+export async function fetchNpmArtifact(file, options, network = {}) {
   assertReleaseToolchain();
   assert.ok(options.distribution === undefined || options.distribution === "npm", "Registry download requires npm distribution");
-  const checkpoint = budget(options);
-  const source = approvedSource(options, checkpoint);
-  const metadata = await verifyPublished(source.release, options.expectedIntegrity, { fetchImpl, attempts: 1 });
-  const url = registryTarballURL(source.release);
-  assert.equal(metadata.dist.tarball, url, "Registry metadata must name the fixed official npm tarball URL");
-  const archive = await downloadRegistryArchive(url, { fetchImpl, checkpoint });
-  inspectArchiveBytes(archive, metadata.dist.integrity, source, checkpoint, "npm");
+  const { archive, source, checkpoint, digest } = await acquireRegistryArchive(options, network);
+  inspectArchiveBytes(archive, digest, source, checkpoint, "npm");
   const item = artifactMetadata(source, "npm", archive);
   checkpoint();
   const { tarball, metadataPath } = writeArtifactFiles(file, source, item, archive);
@@ -457,7 +487,7 @@ export async function fetchNpmArtifact(file, options, { fetchImpl = fetch } = {}
 
 export function validatePublished(metadata, release, expectedIntegrity) {
   for (const key of ["name", "version", "mcpName"]) assert.equal(metadata[key], release[key], `Published ${key} mismatch`);
-  assert.match(metadata.dist?.integrity ?? "", /^sha512-[A-Za-z0-9+/]{86}==$/, "Published SHA512 integrity is required");
+  assert.match(metadata.dist?.integrity ?? "", SHA512_INTEGRITY, "Published SHA512 integrity is required");
   if (expectedIntegrity !== undefined) assert.equal(metadata.dist.integrity, expectedIntegrity, "Published tarball integrity mismatch");
   return metadata;
 }
@@ -606,7 +636,13 @@ if (isMain(import.meta.url)) {
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tarball=${tarball}\nintegrity=${item.integrity}\n`);
     console.log(`Built source installation archive: ${item.files.length} files\n${tarball}\n${item.integrity}`);
   } else if (mode === "inspect" || mode === "preflight" || mode === "fetch-npm") {
-    const { item, record } = mode === "fetch-npm" ? await fetchNpmArtifact(file, options) : inspectArtifact(file, options);
+    function waitForPropagation(delay) {
+      console.warn(`npm tarball returned HTTP 404. Rechecking source and registry in ${delay / 1000}s.`);
+      return setTimeout(delay);
+    }
+    const { item, record } = mode === "fetch-npm"
+      ? await fetchNpmArtifact(file, options, { waitForPropagation })
+      : inspectArtifact(file, options);
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tarball=${record.tarball}\nintegrity=${record.integrity}\n`);
     console.log(`Validated ${item.files.length} files (${record.scope}): ${item.filename}\n${record.integrity}\n${record.tarball}`);
   } else {
@@ -614,6 +650,7 @@ if (isMain(import.meta.url)) {
     if (mode === "check") assert.ok(record, "Artifact record is required");
     if (mode === "verify-npm") {
       assert.ok(options.distribution === undefined || options.distribution === "npm", "npm verification refuses source distribution");
+      assert.match(options.expectedIntegrity ?? "", SHA512_INTEGRITY, "Original artifact SHA512 is required");
       const { release } = readRelease(options.sourceRoot ?? process.cwd());
       const published = await verifyPublished(release, options.expectedIntegrity);
       console.log(`Verified npm ${release.name}@${release.version}\n${published.dist.integrity}`);

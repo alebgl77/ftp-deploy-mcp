@@ -28,6 +28,37 @@ Replacement of an existing destination may be rejected. This feature does not
 require the SFTP POSIX rename extension, promise universal atomic replacement,
 or make a multi-file deployment atomic.
 
+## Pipelined SFTP uploads
+
+Set `"sftpPipelining": true` on an SFTP server to overlap writes to one
+temporary file when the expected size is at least 256 KiB. Smaller files
+and the default setting (`false`) use sequential writes. Omit this option
+for FTP and FTPS.
+
+The window starts at one write and grows after acknowledgements to at most
+four 16 KiB blocks at distinct offsets. That limits the extra queued payload
+to 64 KiB per upload, excluding stream and SSH buffers. A failed write stops
+new dispatches. Outstanding writes settle before the handle is closed, with
+no automatic replay. SHA256 readback and promotion still run in sequence.
+
+Test on a non-production destination first. The extra requests can help on
+high-latency links but can slow down fast links or exceed a server's limits.
+
+After `npm ci --ignore-scripts` in a source checkout, compare the two modes
+without using your server configuration.
+
+```sh
+node scripts/benchmark-pipeline.mjs --write-delay-ms 0
+node scripts/benchmark-pipeline.mjs --write-delay-ms 5
+```
+
+The local SFTP fixture delays only WRITE acknowledgements by the requested
+0–100 ms. Actual timer delays vary by platform. Each run transfers a 1 MiB
+file without compression. Timing includes hashing, upload, readback and
+rename, excluding connection setup. The benchmark checks the final bytes
+and emits JSON with six samples per mode and their medians after one warm-up
+pair, alternating the order. The delay models a single part of network latency.
+
 ## Download
 
 The server holds the lock for the canonical local destination across remote
@@ -126,7 +157,8 @@ do not limit the underlying remote `list()` buffer, and the reserved basename
 does not prevent another OS tool from reading a temporary.
 
 Internally, SFTP keeps an exclusive handle through initial FSTAT, restrictive
-FCHMOD, confirming FSTAT and sequential bounded WRITE calls; CLOSE remains
+FCHMOD, confirming FSTAT and bounded WRITE calls. Writes are sequential by
+default. With pipelining, pending writes settle before CLOSE. CLOSE remains
 awaited on failure or cancellation. Promotion reads existing mode bits via
 the adapter's private `safePath` result. The initial temporary mode travels
 only between adapter and transfer helper. The legacy transfer helper does not

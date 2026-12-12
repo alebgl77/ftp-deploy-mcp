@@ -4,8 +4,8 @@ import { textOf } from "./fixture.mjs";
 const pair = (en, fr) => ({ en, fr });
 const TOOL_IDS = ["ftp_list_servers", "ftp_test", "ftp_list", "ftp_read", "ftp_upload", "ftp_deploy", "ftp_download", "ftp_mkdir", "ftp_rename", "ftp_delete"];
 const INPUT_IDS = {
-  ftp_list_servers: [], ftp_test: ["server"], ftp_list: ["server", "path", "limit", "offset"],
-  ftp_read: ["server", "path", "max_bytes"], ftp_upload: ["server", "local_path", "remote_path"],
+  ftp_list_servers: [], ftp_test: ["server"], ftp_list: ["server", "path", "limit", "offset", "compact"],
+  ftp_read: ["server", "path", "max_bytes", "offset_bytes"], ftp_upload: ["server", "local_path", "remote_path"],
   ftp_deploy: ["server", "local_dir", "remote_dir", "include", "exclude", "dry_run"],
   ftp_download: ["server", "remote_path", "local_path", "overwrite"], ftp_mkdir: ["server", "path"],
   ftp_rename: ["server", "from_path", "to_path"], ftp_delete: ["server", "path", "recursive"],
@@ -23,7 +23,7 @@ export function verifyMetadata(c, i18n, catalogs, evidence) {
     }
     const prefix = `mcp.${tool.name}.input.`;
     const expectedFields = INPUT_IDS[tool.name];
-    c.check(`locale-${tool.name}-field-ids`, pair("Input field IDs remain unchanged", "Les IDs des champs d’entrée restent inchangés"), sorted(Object.keys(tool.inputSchema.properties ?? {})) === sorted(expectedFields));
+    c.check(`locale-${tool.name}-field-ids`, pair("Input field IDs match the documented contract", "Les identifiants des champs d’entrée correspondent au contrat documenté"), sorted(Object.keys(tool.inputSchema.properties ?? {})) === sorted(expectedFields));
     for (const [field, schema] of Object.entries(tool.inputSchema.properties ?? {})) {
       const key = field === "server" ? "mcp.common.input.server.description" : `${prefix}${field}.description`;
       c.check(`locale-${tool.name}-${field}`, pair("Field description matches the selected catalog", "La description du champ correspond au catalogue sélectionné"), schema.description === i18n.t(key, { defaultBytes: 262144, hardMax: 1048576 }));

@@ -303,7 +303,8 @@ export async function connect(serverCfg, operation) {
       }
     },
 
-    async readFile(remotePath, maxBytes) {
+    async readFile(remotePath, maxBytes, offset = 0) {
+      if (offset !== 0) throw appError("INVALID_ARGUMENT", "error.INVALID_ARGUMENT");
       const chunks = [];
       let total = 0;
       let truncated = false;

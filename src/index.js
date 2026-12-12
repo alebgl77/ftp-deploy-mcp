@@ -4,7 +4,7 @@
 // Default (no subcommand): start the MCP stdio server.
 //   CRITICAL: in server mode, stdout carries ONLY JSON-RPC. Every diagnostic
 //   goes to stderr (console.error).
-// Subcommand `import-filezilla`: import FileZilla sites into ftp-servers.json.
+// CLI subcommands use stdout only for their documented output.
 
 import { readFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -125,12 +125,17 @@ async function run(argv, i18n) {
     return;
   }
   if (opts.flags.help) {
-    const help = { setup: "help.setup", doctor: "help.doctor", "import-filezilla": "help.import" }[opts._[0]] ?? "help.main";
+    const help = { setup: "help.setup", doctor: "help.doctor", evidence: "help.evidence", "import-filezilla": "help.import" }[opts._[0]] ?? "help.main";
     process.stdout.write(t(help, { version: VERSION }));
     return;
   }
 
   const sub = opts._[0];
+  if (sub === "evidence") {
+    const { runEvidence } = await import("./evidence.js");
+    process.exitCode = await runEvidence(opts, i18n);
+    return;
+  }
   if (sub === "import-filezilla") {
     const { runImport } = await import("./filezilla.js");
     const code = runImport({

@@ -130,3 +130,9 @@ has not delivered its timer. Expiry irreversibly aborts the whole operation with
 `TIMEOUT`. Successful preparation removes only the stage cap, preserving the
 main deadline. The actual callback remains awaited after an outward abort;
 timers are cleared on abort and actual settlement.
+
+## Pagination
+
+An exact total requires scanning the directory. SFTP sorting retains at most `max(256, 2 × (offset + limit))` entries plus the current READDIR batch. A deep offset can retain the entire directory. FTP and FTPS load the full listing.
+
+An SFTP range reads at most 8192 bytes plus one EOF probe byte. The cursor counts source bytes. If a UTF-8 character cannot fit or the JSON response exceeds its budget, adjust `max_bytes` and retry at the same offset. Each page reopens the file. Check that the source stays stable. Masking cannot protect arbitrary file secrets or values split across pages.

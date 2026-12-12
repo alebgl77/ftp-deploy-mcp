@@ -50,6 +50,25 @@ export const CountsSchema = z.object({
 }).strict();
 
 const globList = z.array(boundedText(1, 256)).max(64);
+export const RiskLevels = Object.freeze(["low", "medium", "high"]);
+export const RiskReasons = Object.freeze(["transport_warning", "sensitive_config", "large_change", "replacement"]);
+
+const planSummary = {
+  plan_digest: z.string().regex(LOWER_SHA256_RE),
+  delta: z.object({
+    changed_files: safeInteger(),
+    changed_bytes: safeInteger(),
+    skipped_files: safeInteger(),
+    skipped_bytes: safeInteger(),
+    observed_bytes: safeInteger(),
+  }).strict(),
+  risk: z.object({
+    level: z.enum(RiskLevels),
+    reasons: z.array(z.enum(RiskReasons)).max(RiskReasons.length),
+    sensitive_files: safeInteger(),
+  }).strict(),
+};
+
 export const PlanInputSchema = z.object({
   server: boundedText().optional(),
   local_dir: boundedText(),
@@ -63,7 +82,7 @@ export const PlanOutputSchema = z.object({
   schema_version: z.literal(1),
   phase: z.literal("planned"),
   plan_id: z.string().regex(PLAN_ID_RE),
-  plan_digest: z.string().regex(LOWER_SHA256_RE),
+  ...planSummary,
   server: boundedText(),
   protocol: z.enum(["ftp", "ftps", "sftp"]),
   created_at_ms: safeInteger(),
@@ -85,15 +104,18 @@ export const StatusInputSchema = z.object({
   offset: z.number().int().min(0).max(10000).default(0),
   limit: z.number().int().min(1).max(100).default(50),
   if_journal_seq: safeInteger().optional(),
+  include_hashes: z.boolean().optional(),
 }).strict().refine((value) => Number(value.plan_id !== undefined) + Number(value.operation_id !== undefined) === 1,
   { message: "exactly one status selector is required" });
 
-const StatusFileSchema = z.object({
+export const StatusFileSchema = z.object({
   index: safeInteger(),
   local_path: boundedText(),
   remote_path: boundedText(),
   bytes: safeInteger(),
   before_kind: z.enum(["absent", "file"]),
+  before_sha256: z.string().regex(LOWER_SHA256_RE).nullable().optional(),
+  planned_sha256: z.string().regex(LOWER_SHA256_RE).optional(),
   state: z.enum(["pending", "skipped", "applied", "satisfied_unowned", "rolled_back"]),
   backup: z.enum(["none", "intent", "ready"]),
   apply_attempts: safeInteger(),
@@ -101,7 +123,7 @@ const StatusFileSchema = z.object({
   uncertain: z.boolean(),
 }).strict();
 
-export const StatusOutputSchema = z.object({
+export const StatusBaseSchema = z.object({
   schema_version: z.literal(1),
   lookup: z.enum(["plan", "operation"]),
   plan_id: z.string().regex(PLAN_ID_RE),
@@ -110,12 +132,18 @@ export const StatusOutputSchema = z.object({
   phase: z.enum(["planned", "applying", "completed", "completed_with_warnings", "rolling_back", "rolled_back", "rollback_with_warnings"]),
   expired: z.boolean(),
   journal_seq: safeInteger(),
+  journal_digest: z.string().regex(LOWER_SHA256_RE).nullable(),
+  ...planSummary,
   complete: z.boolean(),
   needs_reconciliation: z.boolean(),
   counts: CountsSchema,
   apply_bytes_charged: safeInteger(),
   recovery_bytes_charged: safeInteger(),
   temporary_warnings: safeInteger(),
+  guarantees: GuaranteesSchema,
+}).strict();
+
+export const StatusOutputSchema = StatusBaseSchema.extend({
   page: z.object({
     offset: safeInteger(),
     requested_limit: z.number().int().min(1).max(100),
@@ -125,7 +153,6 @@ export const StatusOutputSchema = z.object({
     next_offset: safeInteger().nullable(),
   }).strict(),
   files: z.array(StatusFileSchema).max(100),
-  guarantees: GuaranteesSchema,
 }).strict();
 
 const printableIdempotencyKey = z.string().min(16).max(128).regex(/^[!-~]+$/);

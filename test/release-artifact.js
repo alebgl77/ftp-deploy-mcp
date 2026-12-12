@@ -100,10 +100,10 @@ before(() => {
 });
 after(() => rmSync(temp, { recursive: true, force: true }));
 
-test("real tar accepts all 90 exact source files and an exclusive proof rechecks unchanged", () => {
+test("real tar accepts all 91 exact source files and an exclusive proof rechecks unchanged", () => {
   reset();
   const { item, record } = inspectArtifact(packFile, options);
-  assert.equal(item.files.length, 90);
+  assert.equal(item.files.length, 91);
   assert.equal(record.scope, "source-only");
   const proof = readFileSync(proofFile);
   assert.deepEqual(checkArtifact(record, { ...options, expectedIntegrity: record.integrity, expectedTarball: record.tarball }), record);
@@ -115,7 +115,7 @@ test("source builder uses approved bytes and source proofs cannot pass as npm", 
   reset(); const destination = path.join(temp, "source-builder"); mkdirSync(destination);
   const metadata = path.join(destination, "pack.json");
   const { item } = buildSourceArtifact(metadata, options);
-  assert.equal(item.distribution, "source"); assert.equal(item.files.length, 90);
+  assert.equal(item.distribution, "source"); assert.equal(item.files.length, 91);
   const { record } = inspectArtifact(metadata, options);
   assert.equal(record.prefix, "package/");
   assert.equal(record.filename, `${release.name}-${release.version}-source.tar.gz`);
@@ -123,7 +123,7 @@ test("source builder uses approved bytes and source proofs cannot pass as npm", 
   assert.throws(() => checkArtifact({ ...record, distribution: "npm" }, { ...options, expectedIntegrity: record.integrity, expectedTarball: record.tarball }));
   assert.throws(() => inspectArtifact(metadata, { ...options, distribution: "npm" }));
   assert.throws(() => buildSourceArtifact(metadata, options), /EEXIST/);
-  assert.equal(NPM_PACKAGE_FILES.length, 89);
+  assert.equal(NPM_PACKAGE_FILES.length, 90);
   assert.ok(!NPM_PACKAGE_FILES.includes("package-lock.json"));
 });
 
@@ -209,7 +209,7 @@ test("normal gzip, terminal zero padding and members reconstructing one conformi
   const raw = gunzipSync(archive);
   const middle = Math.floor(raw.length / 2);
   for (const bytes of [archive, Buffer.concat([archive, Buffer.alloc(512)]), Buffer.concat([gzipSync(raw.subarray(0, middle)), gzipSync(raw.subarray(middle))])]) {
-    reset(); pack(bytes); assert.equal(inspectArtifact(packFile, options).item.files.length, 90);
+    reset(); pack(bytes); assert.equal(inspectArtifact(packFile, options).item.files.length, 91);
   }
 });
 test("unlisted, traversal, directory and link headers are rejected before extraction", () => {
@@ -299,7 +299,7 @@ test("archive/file byte caps and deadlines reject without proof or outputs", () 
   // Exhaust the deadline between validation stages, including the final pre-proof checkpoint.
   let calls = 0;
   reset(); const baseline = inspectArtifact(packFile, { ...options, now: () => { calls += 1; return 0; } });
-  assert.equal(baseline.item.files.length, 90);
+  assert.equal(baseline.item.files.length, 91);
   for (const at of [90, calls]) {
     reset(); let current = 0;
     rejected(archive, /deadline/, { ...options, now: () => (++current >= at ? 90001 : 0) });
@@ -446,7 +446,7 @@ test("registry qualification inspects the actual npm archive and preserves its o
     : new Response(JSON.stringify({ ...release, dist: { tarball: url, integrity: integrity(npmArchive) } }), { status: 200 });
   const npmOptions = { ...options, distribution: "npm" };
   const { item, record } = await fetchNpmArtifact(metadata, npmOptions, { fetchImpl });
-  assert.equal(item.files.length, 89); assert.equal(record.distribution, "npm");
+  assert.equal(item.files.length, 90); assert.equal(record.distribution, "npm");
   assert.equal(record.integrity, integrity(npmArchive));
   assert.deepEqual(readFileSync(record.tarball), npmArchive);
   checkArtifact(record, { ...npmOptions, expectedIntegrity: record.integrity, expectedTarball: record.tarball });
@@ -463,6 +463,81 @@ test("registry qualification rejects bad metadata, substituted bytes and source 
     const fetchImpl = async (requested) => requested === url ? new Response(bytes, { status: 200 }) : new Response(JSON.stringify({ ...release, dist }), { status: 200 });
     await assert.rejects(fetchNpmArtifact(metadata, { ...options, distribution: "npm" }, { fetchImpl }), undefined, label);
     assert.deepEqual(fs.readdirSync(destination), [], label + " must write no artifact, metadata or proof");
+  }
+});
+
+test("MCP qualification tolerates a delayed tarball, revalidating metadata and the original source before each GET", async () => {
+  reset();
+  const destination = path.join(temp, "registry-propagation");
+  mkdirSync(destination);
+  const url = registryTarballURL(release);
+  const bytes = archiveFromBuild(NPM_PACKAGE_FILES);
+  const dist = { tarball: url, integrity: integrity(bytes) };
+  const calls = [], delays = [];
+  let time = 0, canceled = 0;
+  const network = {
+    waitForPropagation: async (delay) => {
+      assert.deepEqual(fs.readdirSync(destination), []);
+      delays.push(delay);
+      time += delay;
+    },
+    fetchImpl: async (requested, request) => {
+      assert.equal(request.redirect, "error");
+      calls.push(requested);
+      if (requested !== url) return Response.json({ ...release, dist });
+      if (delays.length === 2) return new Response(bytes);
+      return { status: 404, url, body: { cancel: async () => { canceled++; } } };
+    },
+  };
+  const { record } = await fetchNpmArtifact(path.join(destination, "pack.json"),
+    { ...options, distribution: "npm", now: () => time }, network);
+  const pair = [`https://registry.npmjs.org/${release.name}/${release.version}`, url];
+  assert.deepEqual(calls, [...pair, ...pair, ...pair]);
+  assert.deepEqual(delays, [60_000, 180_000]);
+  assert.equal(canceled, 2);
+  assert.equal(record.integrity, dist.integrity);
+  assert.deepEqual(readFileSync(record.tarball), bytes);
+});
+
+test("only a tarball 404 permits a bounded retry and it cannot replace the original digest or inventory", async () => {
+  reset();
+  const url = registryTarballURL(release);
+  const digest = integrity(archive);
+  for (const [label, expected, waits, downloads] of [
+    ["unavailable", /HTTP 404/, 2, 3],
+    ["metadata", /HTTP 404/, 0, 0],
+    ["server-error", /HTTP 503/, 0, 1],
+    ["redirect", /URL changed/, 0, 1],
+    ["changed-digest", /integrity mismatch/, 1, 1],
+    ["changed-inventory", /inventory changed/, 1, 1],
+    ["expired", /deadline/, 0, 1],
+  ]) {
+    const destination = path.join(temp, "registry-" + label);
+    mkdirSync(destination);
+    let time = 0, slept = 0, gets = 0;
+    const network = {
+      waitForPropagation: async (ms) => {
+        time += ms;
+        slept++;
+        if (label === "changed-inventory") writeFileSync(inventoryPath, "changed");
+      },
+      fetchImpl: async (requested) => {
+        if (label === "metadata") return new Response(null, { status: 404 });
+        if (requested !== url) {
+          const hash = label === "changed-digest" && slept ? integrity(Buffer.from("changed")) : digest;
+          return Response.json({ ...release, dist: { tarball: url, integrity: hash } });
+        }
+        gets++;
+        if (label === "expired") time += 90_001;
+        return { url: label === "redirect" ? url + "?changed" : url, status: label === "server-error" ? 503 : 404 };
+      },
+    };
+    try {
+      await assert.rejects(fetchNpmArtifact(path.join(destination, "pack.json"),
+        { ...options, distribution: "npm", now: () => time }, network), expected, label);
+      assert.deepEqual([slept, gets], [waits, downloads], label);
+      assert.deepEqual(fs.readdirSync(destination), [], label);
+    } finally { writeFileSync(inventoryPath, inventoryBytes); }
   }
 });
 test("publication context binds the real clean tag commit and tracked source inventory", (t) => {

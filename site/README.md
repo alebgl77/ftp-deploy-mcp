@@ -4,7 +4,7 @@
 
 This single HTML guide documents the architecture, flows, evidence and roadmap of `ftp-deploy-mcp` in French and English. It works offline and makes no deployment calls.
 
-The overview identifies release 0.3.4 and its optional durable workflow. The
+The overview identifies source version 0.4.0 and its optional durable workflow. The
 architecture views compare **Base: 10 tools** with **With stateDir: 14 tools**.
 Both describe available configurations; the second is not a future architecture. Evidence
 cards retain their own commit, run or artifact scope; historical pass counts are
