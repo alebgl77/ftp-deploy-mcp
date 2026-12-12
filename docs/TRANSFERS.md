@@ -157,7 +157,8 @@ do not limit the underlying remote `list()` buffer, and the reserved basename
 does not prevent another OS tool from reading a temporary.
 
 Internally, SFTP keeps an exclusive handle through initial FSTAT, restrictive
-FCHMOD, confirming FSTAT and sequential bounded WRITE calls; CLOSE remains
+FCHMOD, confirming FSTAT and bounded WRITE calls. Writes are sequential by
+default. With pipelining, pending writes settle before CLOSE. CLOSE remains
 awaited on failure or cancellation. Promotion reads existing mode bits via
 the adapter's private `safePath` result. The initial temporary mode travels
 only between adapter and transfer helper. The legacy transfer helper does not

@@ -157,7 +157,7 @@ cas avec modèle réel ne sont pas déclarés réussis par ces sous-cas scripté
 Aucun adaptateur fournisseur n’est implémenté.
 
 `scenario_locale` et `requested_locale` ne prouvent pas seuls une sortie traduite.
-La vérification compare les dix titres/descriptions et 29 descriptions de champs
+La vérification compare les dix titres/descriptions et 31 descriptions de champs
 au catalogue sélectionné, en conservant les IDs d’outils/champs et enums de
 protocole. `runtime_locale_verified` par scénario exige en plus un échantillon
 de texte métier. L’indicateur global exige toutes les métadonnées et au moins

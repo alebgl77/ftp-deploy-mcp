@@ -148,7 +148,7 @@ cases are not marked successful by these scripted subsets. No provider adapter
 is implemented.
 
 `scenario_locale` and `requested_locale` alone do not prove localized output.
-Verification compares all ten titles/descriptions and 29 input-field descriptions
+Verification compares all ten titles/descriptions and 31 input-field descriptions
 against the selected catalog while preserving tool/field IDs and protocol enums.
 Per-scenario `runtime_locale_verified` additionally requires a business-text
 sample. Global verification requires complete metadata and at least two success

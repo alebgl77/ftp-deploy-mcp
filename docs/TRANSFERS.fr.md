@@ -180,8 +180,9 @@ tampon distant sous-jacent de `list()`, et le nom réservé n’empêche pas un 
 outil système de lire un temporaire.
 
 En interne, SFTP conserve un handle exclusif pendant le FSTAT initial, le
-FCHMOD restrictif, son FSTAT de confirmation et les WRITE séquentiels bornés ;
-le CLOSE reste attendu en cas d'échec ou d'annulation. La promotion lit les
+FCHMOD restrictif, son FSTAT de confirmation et les WRITE bornés. Les écritures
+sont séquentielles par défaut. En mode groupé, les écritures en cours se
+terminent avant le CLOSE. Le CLOSE reste attendu en cas d'échec ou d'annulation. La promotion lit les
 droits existants dans le résultat privé de `safePath` de l'adaptateur.
 Le mode initial du temporaire circule uniquement entre l'adaptateur et le
 module de transfert. Le module de transfert historique ne persiste pas ces
