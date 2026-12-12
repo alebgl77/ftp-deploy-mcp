@@ -41,28 +41,28 @@ Windows users can run `install.cmd` and macOS/Linux users can run
 the first connection.
 
 <details>
-<summary>Install the tagged v0.3.3 source with its lockfile</summary>
+<summary>Install the tagged v0.3.4 source with its lockfile</summary>
 
-To install the source used for v0.3.3 in a fresh directory, clone the tag and use its committed lockfile.
+To install the source used for v0.3.4 in a fresh directory, clone the tag and use its committed lockfile.
 
 ```sh
-git clone --branch v0.3.3 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.3
-cd ftp-deploy-mcp-0.3.3
+git clone --branch v0.3.4 --depth 1 https://github.com/alebgl77/ftp-deploy-mcp.git ftp-deploy-mcp-0.3.4
+cd ftp-deploy-mcp-0.3.4
 npm ci --omit=dev --ignore-scripts
 npm run setup
 ```
 
 GitHub also offers the tagged repository as a source ZIP or tarball on the
-[release page](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.3).
+[release page](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4).
 The npm package uses npm's dependency resolution. See the [release guide](./docs/RELEASE.md) for the distribution and verification details.
 
 </details>
 
-> **Availability:** check version **0.3.3** on
-> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.3) and the
-> [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.3).
-> Use `npx -y ftp-deploy-mcp@0.3.3` for that version. The
-> [GitHub release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.3)
+> **Availability:** check version **0.3.4** on
+> [npm](https://www.npmjs.com/package/ftp-deploy-mcp/v/0.3.4) and the
+> [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.alebgl77%2Fftp-deploy-mcp/versions/0.3.4).
+> Use `npx -y ftp-deploy-mcp@0.3.4` for that version. The
+> [GitHub release](https://github.com/alebgl77/ftp-deploy-mcp/releases/tag/v0.3.4)
 > is a separate source distribution; `main` can include later changes.
 > Registry visibility establishes availability, not locked dependency resolution
 > or qualification of a different commit. See the [release guide](./docs/RELEASE.md).
@@ -81,7 +81,7 @@ the optional durable workflow; legacy `ftp_deploy` has no transaction or rollbac
 </div>
 
 Explore the base and optional durable architecture diagrams and illustrative scenarios
-in the bilingual [interactive HTML guide](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/site/index.html).
+in the bilingual [interactive HTML guide](https://alebgl77.github.io/ftp-deploy-mcp/?lang=en).
 The guide and its
 [English](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/site/README.md) / [French](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/site/README.fr.md)
 build instructions are in the repository, outside the npm package. After
@@ -105,6 +105,20 @@ The visual direction was explored with ChatGPT Image; the final README assets
 are rendered deterministically. Their
 [provenance and exact prompts](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/assets/provenance/README.md)
 document their illustrative role; they are not a certification.
+
+### Local SFTP measurements
+
+For a single 1,037,138-byte synthetic JSONL catalog, compression reduced SSH traffic by 86% and increased median loopback time by 37%. Keep it off by default and measure your own link before enabling it.
+
+| Payload | SSH bytes off / on | Median time off / on |
+|---|---:|---:|
+| JSONL | 2 098 344 / 292 344 | 152 / 208 ms |
+| gzip | 291 168 / 243 028 | 69 / 98 ms |
+| JSONL × 32 parts | 2 472 520 / 495 696 | 1 604 / 1 487 ms |
+
+Six runs per mode after warm-up, alternating order, Windows x64, Node 22.23.5. Counts cover both directions of verified uploads after connection setup. The 32-file timings vary widely. Measurements use the SFTP implementation from v0.3.3.
+
+[node scripts/benchmark-sftp.mjs](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/scripts/benchmark-sftp.mjs) · [Raw samples](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/scripts/benchmark-sftp.win32.json)
 
 ## Documentation
 
@@ -444,7 +458,7 @@ Common locations include `.mcp.json` for Claude Code,
 clients accept the same command/arguments structure through their MCP settings.
 
 The published npm package can instead be launched with
-`npx -y ftp-deploy-mcp@0.3.3`. Verify the exact version before updating;
+`npx -y ftp-deploy-mcp@0.3.4`. Verify the exact version before updating;
 pinning it does not also freeze npm's transitive dependency resolution.
 
 ## FileZilla import and diagnostics
@@ -462,7 +476,7 @@ printing passwords.
 
 ## Migrating from v0.1 to v0.2
 
-The [availability links above](#ftp-deploy-mcp) identify version 0.3.3.
+The [availability links above](#ftp-deploy-mcp) identify version 0.3.4.
 The migration steps below describe the security changes introduced after v0.1;
 they do not require republishing or moving an existing release tag.
 

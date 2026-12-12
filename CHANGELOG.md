@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-12
+
+### Fixed
+
+- The npm release of 0.3.3 stopped before upload. The lockfile now matches npm resolution for nan (2.30.0) and string_decoder (1.4.0). Server code is unchanged from the v0.3.3 source tag.
+
 ## [0.3.3] - 2026-12-12
 
 ### Added

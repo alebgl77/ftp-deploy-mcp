@@ -5,16 +5,16 @@
     "fr": {
       "schemaVersion": 1,
       "project": "ftp-deploy-mcp",
-      "version": "0.3.3",
-      "updated": "8 novembre 2026",
+      "version": "0.3.4",
+      "updated": "12 décembre 2026",
       "repository": "https://github.com/alebgl77/ftp-deploy-mcp",
-      "head": "ececff144c567b2b40154e4570d62bf7f3375e47",
+      "head": "6b5b4de17b74ff83dc91c3c1ed24f27073c47325",
       "scope": "Architecture de base et workflow durable optionnel · preuves historiques par révision",
       "baseToolCount": 10,
       "durableToolCount": 4,
       "toolCount": 14,
       "summary": "Inspectez et transférez des fichiers sur vos serveurs FTP, FTPS ou SFTP avec les 10 outils de base. Activez stateDir pour ajouter 4 outils de planification, de suivi et de restauration.",
-      "deliveryNote": "Version 0.3.3. Compression SFTP facultative après authentification. Les nombres de tests, runs CI et contrôles d’artefacts ci-dessous conservent leurs révisions historiques nommées ; ils ne qualifient pas ce commit source ultérieur. Avec stateDir, quatre outils durables complètent les dix outils historiques : plan immuable, confirmation MCP input_required signée, reprise explicite, statut paginé sans écriture et rollback conservateur. La garantie est observable_state_reconciled, jamais exactement une fois ni atomique sur plusieurs fichiers.",
+      "deliveryNote": "Version 0.3.4. Compression SFTP facultative après authentification. Les nombres de tests, runs CI et contrôles d’artefacts ci-dessous conservent leurs révisions historiques nommées ; ils ne qualifient pas ce commit source ultérieur. Avec stateDir, quatre outils durables complètent les dix outils historiques : plan immuable, confirmation MCP input_required signée, reprise explicite, statut paginé sans écriture et rollback conservateur. La garantie est observable_state_reconciled, jamais exactement une fois ni atomique sur plusieurs fichiers.",
       "metrics": [
         {
           "value": "672",
@@ -988,16 +988,16 @@
     "en": {
       "schemaVersion": 1,
       "project": "ftp-deploy-mcp",
-      "version": "0.3.3",
-      "updated": "8 November 2026",
+      "version": "0.3.4",
+      "updated": "12 December 2026",
       "repository": "https://github.com/alebgl77/ftp-deploy-mcp",
-      "head": "ececff144c567b2b40154e4570d62bf7f3375e47",
+      "head": "6b5b4de17b74ff83dc91c3c1ed24f27073c47325",
       "scope": "Base architecture and optional durable workflow · historical evidence by revision",
       "baseToolCount": 10,
       "durableToolCount": 4,
       "toolCount": 14,
       "summary": "Inspect and transfer files on FTP, FTPS or SFTP servers with 10 built-in tools. Enable stateDir for 4 more tools to plan, apply, track and roll back changes.",
-      "deliveryNote": "Version 0.3.3. Optional SFTP compression after authentication. The test totals, CI runs and artifact checks below retain their named historical revisions; they do not qualify this later source commit. With stateDir, four durable tools complement the ten legacy tools: immutable plan, signed MCP input_required confirmation, explicit resume, write-free paginated status and conservative rollback. The guarantee is observable_state_reconciled, never exactly-once or multi-file atomic.",
+      "deliveryNote": "Version 0.3.4. Optional SFTP compression after authentication. The test totals, CI runs and artifact checks below retain their named historical revisions; they do not qualify this later source commit. With stateDir, four durable tools complement the ten legacy tools: immutable plan, signed MCP input_required confirmation, explicit resume, write-free paginated status and conservative rollback. The guarantee is observable_state_reconciled, never exactly-once or multi-file atomic.",
       "metrics": [
         {
           "value": "672",

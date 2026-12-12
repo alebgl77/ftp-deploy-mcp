@@ -2,7 +2,7 @@
 
 [English](./RELEASE.md) | **Français**
 
-Ce guide documente **v0.3.3** et la qualification des versions suivantes.
+Ce guide documente **v0.3.4** et la qualification des versions suivantes.
 Les tags, versions de paquets et artefacts publiés restent immuables. Une
 modification documentaire sur `main` ne met pas à jour un paquet déjà publié.
 
@@ -93,12 +93,12 @@ partout une nouvelle version revue et sa date réelle de publication :
 
 1. Alignez `version` dans [package.json](../package.json), les métadonnées racine
    et du paquet racine de `package-lock.json`, ainsi que `server.json`, sur
-   `0.3.3` pour la version actuelle. Le verrouillage source est l'unique fichier de verrouillage de référence ;
+   `0.3.4` pour la version actuelle. Le verrouillage source est l'unique fichier de verrouillage de référence ;
    ne conservez pas de `npm-shrinkwrap.json` parallèle.
 2. Réglez la version annoncée par le serveur MCP sur la même valeur. Recherchez
    les versions obsolètes dans les sources et les métadonnées générées ;
    les références historiques attendues du journal sont exclues.
-3. Le titre apparié actuel est `## [0.3.3] - 2026-12-12` dans
+3. Le titre apparié actuel est `## [0.3.4] - 2026-12-12` dans
    [CHANGELOG.md](../CHANGELOG.md) et [CHANGELOG.fr.md](../CHANGELOG.fr.md).
    Pour une nouvelle release, ajoutez sa date réelle valide et conservez tout
    l'historique publié. Ne réécrivez et n'antidatez aucune entrée existante.
@@ -146,11 +146,11 @@ Ce vérificateur n'importe aucun code de dépendance.
 
 ## Qualifier l'archive d'installation source
 
-Deux distributions sont définies. Un candidat `ftp-deploy-mcp-0.3.3-source.tar.gz` contient
+Deux distributions sont définies. Un candidat `ftp-deploy-mcp-0.3.4-source.tar.gz` contient
 90 fichiers ordinaires sous `package/`, dont le verrouillage source. C'est une
 archive d'installation, pas le dépôt complet : tests, scripts de maintenance et
 guide HTML restent dans le dépôt. Le ZIP/tar automatique de GitHub contient le
-dépôt complet. L'archive npm distincte `ftp-deploy-mcp-0.3.3.tgz` contient
+dépôt complet. L'archive npm distincte `ftp-deploy-mcp-0.3.4.tgz` contient
 89 fichiers, sans fichier de verrouillage.
 
 Capturez les 90 fichiers sources revus avant installation, tests ou création
@@ -396,9 +396,9 @@ Cette procédure concerne une **nouvelle version qualifiée**. Ne republiez pas
 7. Vérifiez indépendamment l'artefact public :
 
 ```bash
-npm view ftp-deploy-mcp@0.3.3 name version mcpName dist.integrity
-npm view ftp-deploy-mcp@0.3.3 dist.tarball
-npx -y ftp-deploy-mcp@0.3.3 --version
+npm view ftp-deploy-mcp@0.3.4 name version mcpName dist.integrity
+npm view ftp-deploy-mcp@0.3.4 dist.tarball
+npx -y ftp-deploy-mcp@0.3.4 --version
 ```
 
 Ces exemples de vérification visent la release existante ; remplacez la version

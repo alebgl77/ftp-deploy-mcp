@@ -4,7 +4,7 @@ Français | [English](./README.md)
 
 Ce fichier HTML unique documente l’architecture, les flux, les preuves et la feuille de route de `ftp-deploy-mcp` en français et en anglais. Il fonctionne hors ligne et ne déclenche aucun appel de déploiement.
 
-La vue d'ensemble identifie la release 0.3.3 et son workflow durable optionnel.
+La vue d'ensemble identifie la release 0.3.4 et son workflow durable optionnel.
 Les vues d’architecture comparent **Base : 10 outils** et **Avec stateDir : 14 outils**.
 Toutes deux décrivent des configurations disponibles ; la seconde n’est pas une architecture future.
 Chaque preuve conserve son propre commit, run ou périmètre d'artefact ; les
