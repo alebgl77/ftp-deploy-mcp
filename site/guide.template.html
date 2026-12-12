@@ -62,6 +62,78 @@
   #section-picker{display:block;width:100%;margin-top:16px;padding:8px 12px;min-height:44px;background:#101C2C;color:#F4F7FB;border:1px solid #495D71;border-radius:4px;font-size:16px}
   .language-control .segmented button{min-height:38px}
 }
+
+/* Measurements share one scale per pair. Labels are readable without motion. */
+.comparison{margin:28px 0;padding:24px 28px;border:1px solid var(--rule);background:white;border-radius:10px}
+.compare-head,.compare-options,.measure-label{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.compare-head,.measure-label{justify-content:space-between}
+.compare-head h2{font:600 clamp(20px,2.3vw,26px)/1.2 var(--body);letter-spacing:-.03em;margin:0}
+.compare-head span,#compare-note{color:var(--muted);font-size:14px}
+.compare-options{margin:18px 0 22px;gap:4px 18px;border-bottom:1px solid var(--rule)}
+.compare-options button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 0;font:600 14px/1.5 var(--body);color:var(--muted)}
+.compare-options button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+.compare-options button:hover{color:var(--ink)}
+.compare-body{display:grid;grid-template-columns: minmax(160px, .42fr) 1fr;gap:26px;align-items:center}
+.compare-summary strong{display:block;color:var(--teal);font:600 clamp(38px,4.4vw,60px)/1.1 var(--body);letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.compare-summary span{font-size:15px}
+.measure-label{font:600 14px/1.3 var(--body);font-variant-numeric:tabular-nums}
+.measure-track{height:13px;border-radius:3px;background:#e8eef3;margin-top:6px;overflow:hidden}
+.measure-track:nth-child(2){margin-bottom:14px}
+.measure-track span{display:block;height:100%;background:#536981;border-radius:3px}
+.measure-track:last-child span{background:var(--teal);animation:measure-in .75s cubic-bezier(.15,.7,.25,1)}
+#compare-note{margin:18px 0 0;max-width:85ch;line-height:1.55}
+@keyframes measure-in{from{width:100%}}
+/* The path always shows its direction even when animation is disabled. */
+.route{--signal:#50e0ea;margin:20px 0 0;padding:24px 16px 16px;border-radius:8px;background:#08111f;color:white}
+.route[data-tone=warning]{--signal:#ffbf69}
+.route[data-tone=confirmed]{--signal:#62e5b6}
+.stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr) minmax(20px,1.3fr)) minmax(0,1fr);align-items:start;max-width:810px;margin:auto}
+.station{text-align:center;color:#b6c8d9;font:600 14px/1.3 var(--body)}
+.station svg{display:block;width:60px;height:53px;margin:0 auto 9px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.station.active,.route figcaption{color:var(--signal)}
+.station.active svg{filter:drop-shadow(0 0 11px color-mix(in srgb,var(--signal) 40%,transparent))}
+.wire{position:relative;margin-top:26px;height:2px;background:#3a5064}
+.wire[data-direction]{background:var(--signal)}
+.wire[data-direction=left]{transform:rotate(180deg)}
+.wire[data-direction]::before{content:"";position:absolute;right:0;top:-4px;width:8px;height:8px;border:solid var(--signal);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.wire[data-direction]::after{content:"";position:absolute;top:-4px;left:45%;width:10px;height:10px;background:var(--signal);box-shadow:0 0 10px var(--signal);border-radius:2px;animation:packet 1.3s ease-in-out 2}
+.wire[data-direction=lost]{transform:rotate(180deg);background:repeating-linear-gradient(to right,var(--signal) 0 5px,transparent 5px 10px);width:100%}
+.wire[data-direction=lost]::before{content:"×";right:44%;top:-15px;background:#08111f;font:26px/30px var(--body);color:var(--signal);width:auto;height:auto;transform:none;border:0}
+.wire[data-direction=lost]::after{display:none}
+@media(prefers-reduced-motion:reduce){.wire[data-direction]::after{display:none}}
+.flow-steps button:focus-visible{outline-offset:-2px}
+.route.paused .wire::after{animation-play-state:paused}
+.route figcaption{text-align:center;font:600 16px/1.4 var(--body);margin-top:16px}
+@keyframes packet{0%{left:0;opacity:0}20%,80%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+.flow-shell .flow-steps{margin:20px 0 12px}
+.flow-shell .flow-footer{margin:16px 0;flex-wrap:wrap}
+.flow-controls{flex-wrap:wrap;align-items:center}
+.flow-controls select{width:auto;padding:7px;min-height:40px}
+.flow-controls button{min-height:40px}
+#flow-play{min-width:132px}
+.flow-shell .flow-description{min-height:136px}
+#step-state.warning{color:var(--amber)}
+@media(max-width:680px){
+  .comparison{padding:18px}.compare-body{grid-template-columns:minmax(0,1fr);gap:14px}
+  .compare-summary{display:flex;align-items:center;gap:15px}
+  .compare-options{gap:4px 14px;margin:12px 0}.compare-options button{font-size:13px}
+  .flow-shell .route{padding:18px 5px 12px;margin-inline:-9px}
+  .stations{grid-template-columns:repeat(2,minmax(0,1fr) minmax(22px,.5fr)) minmax(0,1fr)}.station{font-size:12px}.station svg{width:42px}
+  .flow-shell .flow-controls{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .flow-controls button,.flow-controls select{width:100%;min-height:44px;font-size:13px;padding:8px 3px}
+  .flow-shell .flow-description{min-height:0}#flow-play{min-width:0}
+}
+@media print{
+  .comparison,.route{break-inside:avoid}
+  .compare-options{display:none}
+  .route,.measure-track{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wire::after,.measure-track span{animation:none!important}
+}
+#architecture-svg .connected{stroke:#007b86;stroke-width:2.4;stroke-dasharray:6 4;animation:trace-edge .7s linear 2}
+#architecture-svg [data-node][aria-pressed=true] rect:first-child{fill:#e2f6f7}
+@keyframes trace-edge{to{stroke-dashoffset:-20}}
+#vision-scenarios{margin:0 0 20px}
+@media print{#architecture-svg .connected{animation:none}}
 </style>
 </head>
 <body>
@@ -98,6 +170,7 @@
         <div class="guide-links">
           <a href="#architecture">Voir l’architecture</a>
           <a href="#flows">Explorer les scénarios</a>
+          <a href="#benchmarks">Comparer les mesures</a>
         </div>
       </div>
       <figure class="request" aria-label="Exemple d’appel MCP">
@@ -113,6 +186,15 @@
       </figure>
     </div>
     <div class="hero-meta"><span class="pill" id="scope"></span><span class="pill status-planned">Production autonome : non qualifiée</span></div>
+    <section class="comparison" id="benchmarks" aria-labelledby="compare-title">
+      <div class="compare-head"><h2 id="compare-title"></h2><span id="compare-scope"></span></div>
+      <div class="compare-options" role="group" id="compare-options"></div>
+      <div class="compare-body" aria-live="polite" aria-atomic="true">
+        <div class="compare-summary"><strong id="compare-percent"></strong><span id="compare-sample"></span></div>
+        <div id="compare-bars"></div>
+      </div>
+      <p id="compare-note"></p>
+    </section>
     <details class="evidence-fold">
       <summary>Résultats et périmètre des tests</summary>
       <div class="stats" id="metrics" aria-label="Chiffres et périmètre des preuves"></div>
@@ -129,8 +211,29 @@
   </section>
   <section class="section" id="flows" aria-labelledby="flows-title">
     <div class="section-head"><span class="section-number">02</span><div><p class="eyebrow">Parcours & états</p><h2 id="flows-title">Chaque issue doit être explicable.</h2><p>Quatre scénarios pour suivre le résultat attendu, y compris lorsque la dernière écriture est incertaine. Il s’agit d’une lecture pédagogique de la cible, sans appel réseau.</p></div></div>
-    <div class="toolbar"><div class="scenario-select"><label for="scenario">Scénario</label><select id="scenario"></select></div><span class="caption">Séquence illustrative · aucun test exécuté ici</span></div>
-    <div class="flow-shell"><div class="flow-subhead"><h3 id="scenario-title"></h3><span class="pill status-planned">Comportement cible</span></div><p class="flow-intro" id="scenario-summary"></p><ol class="flow-steps" id="flow-steps" aria-label="Étapes du scénario"></ol><div class="flow-description" aria-live="polite" aria-atomic="true"><div class="flow-context"><span class="label" id="step-position"></span><div class="flow-state" id="step-state"></div></div><div><h4 id="step-name"></h4><p id="step-description"></p></div></div><div class="flow-footer"><span class="caption" id="step-lot"></span><div class="flow-controls"><button class="button" id="flow-prev" type="button">← Précédent</button><button class="button primary" id="flow-play" type="button" aria-pressed="false">Lire la séquence</button><button class="button" id="flow-next" type="button">Suivant →</button></div></div><div class="baseline-note"><strong>FAIT OBSERVÉ DANS LA BASELINE</strong><p id="scenario-baseline"></p></div></div>
+    <div class="toolbar"><div class="scenario-select"><label for="scenario">Scénario</label><select id="scenario"></select></div></div>
+    <div class="flow-shell"><div class="flow-subhead"><h3 id="scenario-title"></h3><span class="pill status-planned">Comportement cible</span></div><p class="flow-intro" id="scenario-summary"></p>
+      <figure class="route" id="route" role="img">
+        <div class="stations" aria-hidden="true">
+          <div class="station" id="station-client">
+            <svg viewBox="0 0 64 56"><rect x="5" y="6" width="54" height="37" rx="4"/><path d="M16 17l7 7-7 7m13 0h12M24 50h16m-8-7v7"/></svg>
+            <span id="client-label"></span>
+          </div>
+          <div class="wire" id="client-wire"></div>
+          <div class="station" id="station-local">
+            <svg viewBox="0 0 64 56"><path d="M11 16 32 5l21 11-21 11zM11 27l21 11 21-11M11 38l21 11 21-11"/><path d="m26 16 4 3 8-7"/></svg>
+            <span id="local-label"></span>
+          </div>
+          <div class="wire" id="remote-wire"></div>
+          <div class="station" id="station-remote">
+            <svg viewBox="0 0 64 56"><rect x="6" y="6" width="52" height="19" rx="4"/><rect x="6" y="31" width="52" height="19" rx="4"/><path d="M15 15h13m-13 25h13M47 15h2m-2 25h2"/></svg>
+            <span id="remote-label"></span>
+          </div>
+        </div>
+        <figcaption id="route-caption"></figcaption>
+      </figure>
+      <div class="flow-footer"><span class="caption" id="step-lot"></span><div class="flow-controls"><button class="button" id="flow-prev" type="button">← Précédent</button><button class="button primary" id="flow-play" type="button" aria-pressed="false">Lire la séquence</button><button class="button" id="flow-next" type="button">Suivant →</button><select id="flow-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div></div>
+      <ol class="flow-steps" id="flow-steps" aria-label="Étapes du scénario"></ol><div class="flow-description" aria-live="polite" aria-atomic="true"><div class="flow-context"><span class="label" id="step-position"></span><div class="flow-state" id="step-state"></div></div><div><h4 id="step-name"></h4><p id="step-description"></p></div></div><div class="baseline-note"><strong>FAIT OBSERVÉ DANS LA BASELINE</strong><p id="scenario-baseline"></p></div></div>
     <div class="callout amber"><strong>Idempotence ≠ exactly once.</strong> Retrouver une même opération évite de rejouer aveuglément une demande connue. Un crash entre l’écriture distante et le journal peut laisser un état inconnu : la reprise doit d’abord le réconcilier, ou rester bloquée faute de preuve.</div>
   </section>
   <section class="section" id="roadmap" aria-labelledby="roadmap-title">
@@ -153,6 +256,7 @@
   </section>
   <section class="section" id="vision" aria-labelledby="vision-title" hidden>
     <div class="section-head"><span class="section-number">06</span><div><p class="eyebrow">Intention architecturale</p><h2 id="vision-title">La cible, d’un seul regard.</h2><p>Illustration conceptuelle générée avec ChatGPT Image. Elle accompagne le schéma déterministe et ses contraintes ; elle ne constitue pas une preuve fonctionnelle.</p></div></div>
+    <div id="vision-scenarios" class="guide-links"></div>
     <div id="illustrations"></div>
   </section>
   <section class="section" id="sources" aria-labelledby="sources-title">
@@ -221,6 +325,9 @@
     $("node-constraints").replaceChildren(...list(node.constraints));
     $("node-links").replaceChildren(...[node.source, ...(node.extraSources ?? [])].map((path) => externalLink(`${path} ↗`, sourceUrl(path))));
     if (node.roadmap) { const a = el("a", `${t("workPackage")} ${node.roadmap} ↓`); a.href = `#lot-${node.roadmap}`; a.addEventListener("click", () => { $("document-search").value = ""; $("priority-filter").value = "all"; $("status-filter").value = "all"; renderFilters(); }); $("node-links").append(a); }
+    $("architecture-svg").querySelectorAll("[data-edge]").forEach((path) => {
+      path.classList.toggle("connected", path.dataset.edge.split("-").includes(id));
+    });
     $("architecture-svg").querySelectorAll("[data-node]").forEach((item) => { const active = item.dataset.node === id; item.setAttribute("aria-pressed", String(active)); const rect = item.querySelector("rect"); rect.setAttribute("stroke-width", active ? "2.5" : "1.2"); rect.setAttribute("stroke", active ? "#006875" : item.dataset.planned === "true" ? "#80511B" : "#08734F"); });
   };
   const drawArchitecture = () => {
@@ -229,7 +336,14 @@
     const defs = s("defs"), marker = s("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }); marker.append(s("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#006875" })); defs.append(marker); svg.append(defs);
     svg.append(s("rect", { x: 233, y: 53, width: 753, height: 350, rx: 9, fill: "#E9EFF5", "fill-opacity": ".8", stroke: "#CDD8E3", "stroke-dasharray": "5 5" }));
     svg.append(s("text", { x: 255, y: 37, fill: "#495D71", "font-family": "Segoe UI, Arial, sans-serif", "font-size": 11, "letter-spacing": 1.3 }, t("localBoundary")));
-    for (const d of ["M213 145 H255", "M445 145 H490", "M705 145 H750", "M965 145 H1008", "M395 285 V242 H597 V190"]) svg.append(s("path", { d, fill: "none", stroke: "#006875", "stroke-width": 1.6, "marker-end": "url(#arrow)" }));
+    const connections = [
+      ["agent-host", "M213 145 H255"], ["host-core", "M445 145 H490"],
+      ["core-adapters", "M705 145 H750"], ["adapters-remote", "M965 145 H1008"],
+      ["policy-core", "M395 285 V242 H597 V190"],
+    ];
+    for (const [edge, d] of connections) {
+      svg.append(s("path", { "data-edge": edge, d, fill: "none", stroke: "#006875", "stroke-width": 1.6, "marker-end": "url(#arrow)" }));
+    }
     svg.append(s("text", { x: 452, y: 227, fill: "#495D71", "font-family": "Segoe UI, Arial, sans-serif", "font-size": 11 }, t("configChecks")));
     const visibleNodes = data.nodes.filter((item) => !item.optional || architectureView === "target");
     if (visibleNodes.some((node) => node.id === "state")) svg.append(s("path", { "data-edge": "core-state", d: "M672 285 V190", fill: "none", stroke: "#08734F", "stroke-width": 1.8, "marker-start": "url(#arrow)", "marker-end": "url(#arrow)" }));
@@ -273,12 +387,100 @@
 
   const updateGraphZoom = () => { $("architecture-svg").style.width = `${Math.round(graphZoom * 100)}%`; set("arch-hint", t("zoomHint", { zoom: Math.round(graphZoom * 100) })); $("arch-zoom-out").disabled = graphZoom <= 1; $("arch-zoom-in").disabled = graphZoom >= 2; };
   $("arch-zoom-in").addEventListener("click", () => { graphZoom = Math.min(2, graphZoom + .25); updateGraphZoom(); }); $("arch-zoom-out").addEventListener("click", () => { graphZoom = Math.max(1, graphZoom - .25); updateGraphZoom(); }); $("arch-reset").addEventListener("click", () => { graphZoom = 1; updateGraphZoom(); $("diagram-scroll").scrollTo({ left: 0, top: 0 }); });
-  $("export-svg").addEventListener("click", () => { const copy = $("architecture-svg").cloneNode(true); copy.removeAttribute("style"); copy.setAttribute("width", "1250"); copy.setAttribute("height", "435"); copy.querySelectorAll("[data-node]").forEach((node) => { for (const attribute of ["tabindex", "role", "aria-pressed", "style", "data-node", "data-planned"]) node.removeAttribute(attribute); }); download(`ftp-deploy-mcp-architecture-${t(architectureView === "current" ? "svgFileCurrent" : "svgFileTarget")}-${language}.svg`, `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(copy)}`, "image/svg+xml;charset=utf-8"); });
+  $("export-svg").addEventListener("click", () => { const copy = $("architecture-svg").cloneNode(true); copy.removeAttribute("style"); copy.querySelectorAll(".connected").forEach((edge) => edge.removeAttribute("class")); copy.setAttribute("width", "1250"); copy.setAttribute("height", "435"); copy.querySelectorAll("[data-node]").forEach((node) => { for (const attribute of ["tabindex", "role", "aria-pressed", "style", "data-node", "data-planned"]) node.removeAttribute(attribute); }); download(`ftp-deploy-mcp-architecture-${t(architectureView === "current" ? "svgFileCurrent" : "svgFileTarget")}-${language}.svg`, `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(copy)}`, "image/svg+xml;charset=utf-8"); });
 
-  let scenarioIndex = 0, stepIndex = 0, timer = null;
-  const stopFlow = () => { if (timer !== null) clearInterval(timer); timer = null; $("flow-play").setAttribute("aria-pressed", "false"); set("flow-play", t("play")); };
+  let comparisonIndex = 0;
+  function showComparison(index) {
+    comparisonIndex = index;
+    const metric = data.comparisons[index];
+    const compact = metric.id === "compact";
+    const labels = compact ? [t("standardList"), t("compactList")] : ["v0.3.4", "v0.4.0"];
+    const reduction = (metric.after - metric.before) / metric.before;
+    set("compare-percent", new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 1 }).format(reduction));
+    set("compare-sample", metric.sample);
+    set("compare-note", metric.note);
+    const bars = $("compare-bars");
+    bars.replaceChildren();
+    [metric.before, metric.after].forEach((value, i) => {
+      const row = el("div", undefined, "measure-label");
+      row.append(el("span", labels[i]), el("span", t("compareLabel", { value: value.toLocaleString(language), unit: metric.unit })));
+      const track = el("div", undefined, "measure-track");
+      const bar = el("span");
+      bar.style.width = (100 * value / metric.before) + "%";
+      track.append(bar);
+      bars.append(row, track);
+    });
+    [...$("compare-options").children].forEach((button, i) => button.setAttribute("aria-pressed", String(index === i)));
+  }
+  function renderComparisons() {
+    set("compare-title", t("gainTitle"));
+    set("compare-scope", t("localTest"));
+    const group = $("compare-options");
+    group.setAttribute("aria-label", t("compareGroup"));
+    group.replaceChildren();
+    data.comparisons.forEach((value, index) => {
+      const button = el("button", value.title);
+      button.type = "button";
+      button.addEventListener("click", () => showComparison(index));
+      group.append(button);
+    });
+    showComparison(comparisonIndex);
+  }
+
+  // Local decisions have no wire. An uncertain reply never becomes a success signal.
+  const scenes = {
+    plan: ["local"], approve: ["local", "client", "right"],
+    check: ["local", "remote", "left"], lock: ["local"],
+    upload: ["remote", "remote", "right"], verify: ["local", "remote", "left", "confirmed"],
+    promote: ["remote", null, null, "confirmed"], record: ["local", null, null, "confirmed"],
+    drift: ["local", null, null, "warning"], refuse: ["client", "client", "left", "warning"],
+    lost: ["remote", "remote", "lost", "warning"], unknown: ["local", null, null, "warning"],
+    reconcile: ["local", "remote", "left"], review: ["local"],
+    backup: ["local"], restore: ["remote", "remote", "right"], replace: ["remote", null, null, "confirmed"]
+  };
+  function renderRoute(step) {
+    $("route").classList.remove("paused");
+    const [active, wire, direction, tone = "normal"] = scenes[step.scene];
+    for (const station of ["client", "local", "remote"]) {
+      set(station + "-label", t(station + "Station"));
+      $("station-" + station).classList.toggle("active", active === station);
+    }
+    for (const endpoint of ["client", "remote"]) {
+      const link = $(endpoint + "-wire");
+      if (wire === endpoint) link.dataset.direction = direction;
+      else delete link.dataset.direction;
+    }
+    $("route").dataset.tone = tone;
+    $("route").setAttribute("aria-label", t("sceneLabel", { caption: step.caption, station: t(active + "Station") }));
+    $("step-state").classList.toggle("warning", tone === "warning");
+    set("route-caption", step.caption);
+    $("flow-speed").setAttribute("aria-label", t("speed"));
+  }
+
+  const initialScenario = new URL(location.href).searchParams.get("scenario");
+  let scenarioIndex = Math.max(0, data.scenarios.findIndex((item) => item.id === initialScenario));
+  let stepIndex = 0, timer = null;
+  const lastStep = () => data.scenarios[scenarioIndex].steps.length - 1;
+  function stopFlow() {
+    clearInterval(timer);
+    $("route").classList.toggle("paused", timer !== null);
+    timer = null;
+    $("flow-play").setAttribute("aria-pressed", "false");
+    set("flow-play", t(stepIndex === lastStep() ? "replay" : "play"));
+  }
+  function startFlow() {
+    if (stepIndex === lastStep()) stepIndex = 0;
+    clearInterval(timer);
+    timer = setInterval(() => {
+      stepIndex++;
+      renderStep();
+    }, 4200 / Number($("flow-speed").value));
+    $("flow-play").setAttribute("aria-pressed", "true");
+    renderStep();
+  }
   const renderStep = () => {
     const scenario = data.scenarios[scenarioIndex], step = scenario.steps[stepIndex];
+    renderRoute(step);
     set("step-position", t("stepPosition", { step: stepIndex + 1, total: scenario.steps.length })); set("step-state", step.state); set("step-name", step.name); set("step-description", step.text); set("step-lot", t("stepLot", { lot: step.lot }));
     $("flow-prev").disabled = stepIndex === 0; $("flow-next").disabled = stepIndex === scenario.steps.length - 1;
     $("flow-steps").querySelectorAll("button").forEach((button, index) => { button.parentElement.classList.toggle("done", index < stepIndex); if (index === stepIndex) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current"); });
@@ -291,15 +493,27 @@
         strip.scrollLeft += stepBounds.left - bounds.left - (bounds.width - stepBounds.width) / 2;
       }
     }
-    if (stepIndex === scenario.steps.length - 1) stopFlow(); else set("flow-play", t(timer === null ? "play" : "pause"));
+    if (stepIndex === lastStep()) stopFlow();
+    else set("flow-play", t(timer === null ? "play" : "pause"));
   };
   const renderScenario = (reset = true) => {
     if (reset) { stopFlow(); stepIndex = 0; } const scenario = data.scenarios[scenarioIndex]; set("scenario-title", scenario.name); set("scenario-summary", scenario.summary); set("scenario-baseline", scenario.currentFact); $("flow-steps").replaceChildren();
     scenario.steps.forEach((step, index) => { const item = el("li"), button = el("button"); button.type = "button"; button.setAttribute("aria-label", t("stepLabel", { step: index + 1, name: step.name })); button.append(el("span", String(index + 1), "step-circle"), el("span", step.name)); button.addEventListener("click", () => { stopFlow(); stepIndex = index; renderStep(); }); item.append(button); $("flow-steps").append(item); }); renderStep();
   };
-  $("scenario").addEventListener("change", (event) => { scenarioIndex = Number(event.target.value); renderScenario(); });
+  function chooseScenario(index) {
+    scenarioIndex = index;
+    $("scenario").value = String(index);
+    renderScenario();
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set("scenario", data.scenarios[index].id);
+      history.replaceState(null, "", url);
+    } catch {}
+  }
+  $("scenario").addEventListener("change", (event) => chooseScenario(Number(event.target.value)));
   $("flow-prev").addEventListener("click", () => { stopFlow(); stepIndex = Math.max(0, stepIndex - 1); renderStep(); }); $("flow-next").addEventListener("click", () => { stopFlow(); stepIndex = Math.min(data.scenarios[scenarioIndex].steps.length - 1, stepIndex + 1); renderStep(); });
-  $("flow-play").addEventListener("click", () => { if (timer !== null) return stopFlow(); if (stepIndex === data.scenarios[scenarioIndex].steps.length - 1) { stepIndex = 0; renderStep(); } timer = setInterval(() => { stepIndex += 1; renderStep(); }, 2400); $("flow-play").setAttribute("aria-pressed", "true"); set("flow-play", t("pause")); });
+  $("flow-play").addEventListener("click", () => timer === null ? startFlow() : stopFlow());
+  $("flow-speed").addEventListener("change", () => { if (timer !== null) startFlow(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopFlow(); });
 
   const renderFilters = () => {
@@ -353,8 +567,14 @@
   window.addEventListener("afterprint", () => printDetails.forEach(({ node, open }) => { node.open = open; }));
 
   const renderLanguage = () => {
-    translateTemplate(); renderOverview(); renderExample(); drawArchitecture(); updateGraphZoom();
+    translateTemplate(); renderOverview(); renderComparisons(); renderExample(); drawArchitecture(); updateGraphZoom();
     $("scenario").replaceChildren(); data.scenarios.forEach((scenario, index) => { const option = el("option", scenario.name); option.value = String(index); $("scenario").append(option); }); $("scenario").value = String(scenarioIndex);
+    $("vision-scenarios").replaceChildren(...data.scenarios.map((scenario, index) => {
+      const link = el("a", t("exploreFlow", { name: scenario.name }));
+      link.href = "#flows";
+      link.addEventListener("click", () => chooseScenario(index));
+      return link;
+    }));
     renderScenario(false); renderFilters(); renderEvidence(); renderIllustrations();
     const options = navigation.filter((link) => !link.hidden).map((link) => {
       const option = el("option", link.textContent.replace(/^\d+/, "").trim());

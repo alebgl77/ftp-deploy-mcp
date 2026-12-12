@@ -17,7 +17,7 @@ assert.deepEqual(Object.keys(data.ui).sort(), ["en", "fr"], "Both UI locales are
 
 // Locales share a shape, stable identifiers and numeric facts. Translated prose
 // stays editable, but missing fields or fact drift fail the build.
-const immutable = new Set(["schemaVersion", "project", "version", "repository", "head", "toolCount", "value", "id", "x", "y", "w", "h", "current", "source", "extraSources", "roadmap", "dependencies", "priority", "level", "sha", "commit", "url", "path"]);
+const immutable = new Set(["schemaVersion", "project", "version", "repository", "head", "toolCount", "value", "id", "x", "y", "w", "h", "current", "source", "extraSources", "roadmap", "dependencies", "priority", "level", "scene", "sha", "commit", "url", "path"]);
 function checkParity(left, right, location = "", field = "") {
   assert.equal(typeof right, typeof left, `Locale type mismatch: ${location}`);
   if (Array.isArray(left)) {
@@ -45,6 +45,11 @@ for (const label of staticLabels) if (/[a-zÀ-ÿ]/i.test(label) && !invariantLab
 
 for (const [locale, content] of Object.entries(data.locales)) {
   assert.equal(new URL(content.repository).protocol, "https:", "Repository link must use HTTPS");
+  assert.deepEqual(content.comparisons.map((row) => row.id), ["read", "files", "compact"]);
+  for (const { before, after } of content.comparisons) {
+    assert.ok(Number.isSafeInteger(before) && Number.isSafeInteger(after) && before >= after && after > 0,
+      "Comparison bars require positive counts and a non-increasing result");
+  }
   for (const key of ["roadmap", "nodes", "scenarios", "quality", "protocols", "commits", "competitors", "documents", "illustrations"]) assert.ok(Array.isArray(content[key]), `Missing ${locale} data array: ${key}`);
 
 // Raster illustrations are optional while the dossier is being assembled.

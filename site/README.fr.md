@@ -12,6 +12,15 @@ nombres de succès historiques ne requalifient pas la release actuelle. Les lien
 de distribution et garanties actuels figurent dans le [README](../README.fr.md)
 et le [guide de publication](../docs/RELEASE.fr.md).
 
+## Schémas et mesures
+
+Ouvrez [les comparaisons](https://alebgl77.github.io/ftp-deploy-mcp/?lang=fr#benchmarks) ou [le scénario de coupure](https://alebgl77.github.io/ftp-deploy-mcp/?lang=fr&scenario=disconnect#flows).
+Le paramètre `scenario` accepte `success`, `stale`, `disconnect` et `restore`. Le lecteur attend une action avant de démarrer. Les flèches indiquent le sens des échanges, une croix signale une réponse perdue. Les étapes locales ne déclenchent aucun transfert. Le lecteur s’arrête si l’onglet est masqué et respecte la préférence de réduction des animations.
+
+Les GIF des README et les graphiques HTML utilisent les mêmes mesures locales dans `project-data.json`. Les comparaisons SFTP utilisent les versions 0.3.4 et 0.4.0, une lecture de 8 Kio dans un fichier de 1 Mio puis 32 transferts vérifiés de 4 Kio. Le test de liste compare 50 entrées en français sur 500 avec et sans `compact` en version 0.4.0. Les nombres décrivent le volume des réponses et des contrôles. Les temps de transfert et les tokens dépendent de l’environnement.
+
+Recréez les deux GIF avec Python et Pillow depuis la racine du dépôt via `python -B scripts/visuals/render_measurements.py`. La séquence s’arrête après 4,14 secondes. Les valeurs sont visibles sur chaque image.
+
 ## Reconstruire et ouvrir
 
 Depuis la racine du dépôt, avec Node 22, 24 ou 26 :

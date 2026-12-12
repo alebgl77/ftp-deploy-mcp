@@ -202,56 +202,72 @@
         {
           "id": "success",
           "name": "Succès",
-          "summary": "Le parcours durable optionnel, du plan au statut consultable. Cette séquence illustre le comportement documenté ; elle ne lance aucun test.",
+          "summary": "Le plan est confirmé, puis chaque fichier est vérifié avant de remplacer sa destination.",
           "currentFact": "Livré avec stateDir : plan persistant, confirmation MCP signée, revalidation des sources et de la cible, transfert temporaire, relecture SHA256, promotion vérifiée et statut paginé. Les dix outils de base conservent leur parcours distinct sans journal durable ni rollback.",
           "steps": [
             {
               "name": "Plan",
               "text": "Figer la sélection, les hashes locaux, l’identité de cible, les politiques et l’expiration.",
               "state": "Plan préparé",
-              "lot": "C"
+              "lot": "C",
+              "scene": "plan",
+              "caption": "Plan local"
             },
             {
               "name": "Confirmation",
               "text": "Présenter la demande au client compatible MCP input_required et attendre sa confirmation signée avant toute mutation.",
               "state": "Confirmation reçue",
-              "lot": "C"
+              "lot": "C",
+              "scene": "approve",
+              "caption": "Accord signé"
             },
             {
               "name": "Validation",
               "text": "Revalider cible, fichiers, politiques et préconditions distantes avant toute mutation.",
               "state": "Préconditions valides",
-              "lot": "C"
+              "lot": "C",
+              "scene": "check",
+              "caption": "État relu"
             },
             {
               "name": "Verrou",
               "text": "Sérialiser les mutations de la même cible et racine dans le périmètre garanti.",
               "state": "Exécution exclusive",
-              "lot": "B0"
+              "lot": "B0",
+              "scene": "lock",
+              "caption": "Verrou local"
             },
             {
               "name": "Temporaire",
               "text": "Transférer vers un nom temporaire ; conserver la destination antérieure tant que possible.",
               "state": "En cours de transfert",
-              "lot": "B"
+              "lot": "B",
+              "scene": "upload",
+              "caption": "Fichier temporaire"
             },
             {
               "name": "Vérification",
               "text": "Vérifier le contenu ou afficher le niveau de preuve réellement disponible sur ce serveur.",
               "state": "Transfert vérifié",
-              "lot": "B"
+              "lot": "B",
+              "scene": "verify",
+              "caption": "Relecture SHA-256"
             },
             {
               "name": "Promotion",
               "text": "Promouvoir par renommage contrôlé si le serveur le permet. Aucun remplacement atomique universel ni site atomique.",
               "state": "Fichier promu",
-              "lot": "B"
+              "lot": "B",
+              "scene": "promote",
+              "caption": "Renommage"
             },
             {
               "name": "Journal",
               "text": "Persister le résultat et fournir operation_id, compteurs et action suivante. Une consultation retrouve le résultat.",
               "state": "Terminé et consultable",
-              "lot": "C"
+              "lot": "C",
+              "scene": "record",
+              "caption": "Journal mis à jour"
             }
           ]
         },
@@ -265,19 +281,25 @@
               "name": "Plan",
               "text": "Charger le plan par son identifiant opaque, sans accepter de nouveaux chemins libres.",
               "state": "Plan retrouvé",
-              "lot": "C"
+              "lot": "C",
+              "scene": "plan",
+              "caption": "Plan local"
             },
             {
               "name": "Validation",
               "text": "Un fichier local, la cible, la politique ou une précondition distante a changé ; ou le plan a expiré.",
               "state": "Écart détecté",
-              "lot": "C"
+              "lot": "C",
+              "scene": "drift",
+              "caption": "Écart ou expiration"
             },
             {
               "name": "Refus",
               "text": "Retourner PLAN_STALE ou TARGET_CHANGED, sans mutation. Proposer de préparer un nouveau plan.",
               "state": "Bloqué avant écriture",
-              "lot": "C"
+              "lot": "C",
+              "scene": "refuse",
+              "caption": "Aucune écriture"
             }
           ]
         },
@@ -291,55 +313,73 @@
               "name": "Plan",
               "text": "Retrouver le plan et l’opération associés à la clé d’idempotence.",
               "state": "Opération identifiée",
-              "lot": "C"
+              "lot": "C",
+              "scene": "plan",
+              "caption": "Plan local"
             },
             {
               "name": "Validation",
               "text": "Contrôler les préconditions avant de démarrer.",
               "state": "Préconditions valides",
-              "lot": "C"
+              "lot": "C",
+              "scene": "check",
+              "caption": "État relu"
             },
             {
               "name": "Verrou",
               "text": "Acquérir l’exclusivité de mutation dans le périmètre documenté.",
               "state": "Verrou détenu",
-              "lot": "B0"
+              "lot": "B0",
+              "scene": "lock",
+              "caption": "Verrou local"
             },
             {
               "name": "Temporaire",
               "text": "Écrire le nouveau contenu sous un nom temporaire.",
               "state": "Transfert en cours",
-              "lot": "B"
+              "lot": "B",
+              "scene": "upload",
+              "caption": "Fichier temporaire"
             },
             {
               "name": "Vérification",
               "text": "Vérifier les octets transférés selon les capacités observées.",
               "state": "Contenu contrôlé",
-              "lot": "B"
+              "lot": "B",
+              "scene": "verify",
+              "caption": "Relecture SHA-256"
             },
             {
               "name": "Promotion",
               "text": "Le serveur peut avoir promu le fichier avant la perte de réponse.",
               "state": "Réponse perdue",
-              "lot": "B"
+              "lot": "B",
+              "scene": "lost",
+              "caption": "Réponse perdue"
             },
             {
               "name": "Partiel / inconnu",
               "text": "Ne pas annoncer succès ou échec certain. Le journal conserve la dernière étape connue.",
               "state": "À vérifier",
-              "lot": "C"
+              "lot": "C",
+              "scene": "unknown",
+              "caption": "État incertain"
             },
             {
               "name": "Réconciliation",
               "text": "Consulter l’état distant par hash ou relecture. Sans preuve suffisante, bloquer la reprise automatique.",
               "state": "Rapprochement distant",
-              "lot": "D"
+              "lot": "D",
+              "scene": "reconcile",
+              "caption": "État distant relu"
             },
             {
               "name": "Journal",
               "text": "Enregistrer le résultat réconcilié, puis décider de reprendre ou de demander une action humaine.",
               "state": "État expliqué",
-              "lot": "D"
+              "lot": "D",
+              "scene": "review",
+              "caption": "Résultat consigné"
             }
           ]
         },
@@ -353,37 +393,49 @@
               "name": "Journal",
               "text": "Retrouver l’opération et la sauvegarde locale conservée pour les fichiers dont la mutation a été durablement acquittée.",
               "state": "Version identifiée",
-              "lot": "D"
+              "lot": "D",
+              "scene": "backup",
+              "caption": "Sauvegarde locale"
             },
             {
               "name": "Validation",
               "text": "Appliquer les politiques communes, puis comparer l’état actuel à celui laissé par le déploiement.",
               "state": "Dérive contrôlée",
-              "lot": "D"
+              "lot": "D",
+              "scene": "check",
+              "caption": "État relu"
             },
             {
               "name": "Verrou",
               "text": "Sérialiser la restauration comme toute autre mutation de cette cible.",
               "state": "Restauration exclusive",
-              "lot": "B0"
+              "lot": "B0",
+              "scene": "lock",
+              "caption": "Verrou local"
             },
             {
               "name": "Temporaire",
               "text": "Préparer la version antérieure. Si une modification tierce est détectée, refuser de l’écraser.",
               "state": "Ancienne version préparée",
-              "lot": "D"
+              "lot": "D",
+              "scene": "restore",
+              "caption": "Copie temporaire"
             },
             {
               "name": "Promotion",
               "text": "Vérifier puis promouvoir la version restaurée selon les garanties du serveur.",
               "state": "Version restaurée",
-              "lot": "D"
+              "lot": "D",
+              "scene": "replace",
+              "caption": "Version restaurée"
             },
             {
               "name": "Journal final",
               "text": "Conserver le rapport de restauration et les limites observées.",
               "state": "Restauration documentée",
-              "lot": "D"
+              "lot": "D",
+              "scene": "record",
+              "caption": "Journal mis à jour"
             }
           ]
         }
@@ -983,6 +1035,35 @@
           "provenance": "Ressource finale produite par scripts/visuals/render_brand_assets.py, avec géométrie et textes contrôlés. Le prompt conceptuel historique ci-dessous est conservé verbatim comme archive de conception ; il ne décrit pas la méthode de production de cette image finale. La planche de direction ChatGPT Image n’est pas intégrée aux pixels du rendu.",
           "prompt": "Use case: infographic-diagram.\nCreate a high-resolution widescreen technical architecture illustration for a professional French engineering documentation portal for the open-source project ftp-deploy-mcp. Exact title: \"Architecture cible\". Subtitle: \"ftp-deploy-mcp\".\nThe diagram is a TARGET CONCEPT, not a claim of delivered functionality. Precise left-to-right system flow: a box \"Agent IA\", arrow labelled \"MCP stdio\" into a locally hosted control engine; inside the engine two clearly separated components \"Politiques\" and \"Plan & journal\"; output to an adapter block labelled \"FTP / FTPS / SFTP\", then arrow to \"Serveur distant\". Beneath the local engine a small protected vault block \"Configuration locale\" connects only to the engine, never to Agent IA. Show an understated dashed trust boundary around the local engine, configuration and journal, excluding the remote server. Arrows must be visually clear and not tangled.\nStyle: exceptionally clean enterprise architecture board inspired by precise Visio diagrams, refined flat vector-like shapes with just slight physical depth, warm ivory background, navy typography and crisp blue/teal connectors, restrained professional editorial aesthetic. Generous whitespace, no shiny neon, no mascots, no decorative charts, no clouds, no vendor logos, no watermarks, no extra labels. Large legible exact French labels. All boxes and connectors comfortably within image margins. This will be embedded next to interactive SVG technical diagrams, so prioritize coherent readable topology over artistic complexity."
         }
+      ],
+      "comparisons": [
+        {
+          "id": "read",
+          "before": 97488,
+          "after": 8193,
+          "title": "Lecture SFTP",
+          "unit": "octets",
+          "sample": "Extrait de 8 Kio",
+          "note": "Pour lire 8 192 octets, le serveur en envoie un de plus afin de détecter la suite. Les chiffres comparent les données servies en local avec les versions 0.3.4 et 0.4.0."
+        },
+        {
+          "id": "files",
+          "before": 1888,
+          "after": 1248,
+          "title": "Petits fichiers",
+          "unit": "appels LSTAT",
+          "sample": "32 fichiers de 4 Kio",
+          "note": "La version 0.4.0 réutilise le dernier contrôle du chemin pendant une même validation. Les 131 072 octets sont toujours relus, comme en 0.3.4."
+        },
+        {
+          "id": "compact",
+          "before": 8085,
+          "after": 5137,
+          "title": "Liste MCP",
+          "unit": "octets JSON",
+          "sample": "50 fichiers en français",
+          "note": "Dans la version 0.4.0, compact réduit le texte de la réponse sans changer structuredContent. Cette mesure porte sur le JSON en français. Le gain en tokens dépend du client."
+        }
       ]
     },
     "en": {
@@ -1185,56 +1266,72 @@
         {
           "id": "success",
           "name": "Success",
-          "summary": "The optional durable flow, from a plan to retrievable status. This sequence illustrates documented behavior; it runs no tests.",
+          "summary": "Once the plan is confirmed, each file is verified before it replaces its destination.",
           "currentFact": "Delivered with stateDir: persisted plan, signed MCP confirmation, source and target revalidation, temporary transfer, SHA256 readback, verified promotion and paginated status. The ten base tools retain their separate flow without a durable journal or rollback.",
           "steps": [
             {
               "name": "Plan",
               "text": "Freeze the selection, local hashes, target identity, policies and expiration.",
               "state": "Plan prepared",
-              "lot": "C"
+              "lot": "C",
+              "scene": "plan",
+              "caption": "Local plan"
             },
             {
               "name": "Confirmation",
               "text": "Present the request to an MCP input_required-compatible client and wait for its signed confirmation before any mutation.",
               "state": "Confirmation received",
-              "lot": "C"
+              "lot": "C",
+              "scene": "approve",
+              "caption": "Signed approval"
             },
             {
               "name": "Validation",
               "text": "Revalidate the target, files, policies and remote preconditions before any mutation.",
               "state": "Preconditions valid",
-              "lot": "C"
+              "lot": "C",
+              "scene": "check",
+              "caption": "State checked"
             },
             {
               "name": "Lock",
               "text": "Serialize mutations for the same target and root within the guaranteed scope.",
               "state": "Exclusive execution",
-              "lot": "B0"
+              "lot": "B0",
+              "scene": "lock",
+              "caption": "Local lock"
             },
             {
               "name": "Temporary file",
               "text": "Transfer to a temporary name; preserve the previous destination wherever possible.",
               "state": "Transfer in progress",
-              "lot": "B"
+              "lot": "B",
+              "scene": "upload",
+              "caption": "Temporary file"
             },
             {
               "name": "Verification",
               "text": "Verify the content or disclose the level of evidence actually available on this server.",
               "state": "Transfer verified",
-              "lot": "B"
+              "lot": "B",
+              "scene": "verify",
+              "caption": "SHA-256 readback"
             },
             {
               "name": "Promotion",
               "text": "Promote through controlled rename when supported by the server. No universal atomic replacement or atomic site.",
               "state": "File promoted",
-              "lot": "B"
+              "lot": "B",
+              "scene": "promote",
+              "caption": "Rename"
             },
             {
               "name": "Journal",
               "text": "Persist the outcome and return operation_id, counts and the next action. A status query retrieves the result.",
               "state": "Complete and retrievable",
-              "lot": "C"
+              "lot": "C",
+              "scene": "record",
+              "caption": "Journal updated"
             }
           ]
         },
@@ -1248,19 +1345,25 @@
               "name": "Plan",
               "text": "Load the plan by its opaque identifier without accepting new free-form paths.",
               "state": "Plan retrieved",
-              "lot": "C"
+              "lot": "C",
+              "scene": "plan",
+              "caption": "Local plan"
             },
             {
               "name": "Validation",
               "text": "A local file, target, policy or remote precondition has changed, or the plan has expired.",
               "state": "Mismatch detected",
-              "lot": "C"
+              "lot": "C",
+              "scene": "drift",
+              "caption": "Drift or expiry"
             },
             {
               "name": "Refusal",
               "text": "Return PLAN_STALE or TARGET_CHANGED without mutation. Recommend preparing a new plan.",
               "state": "Blocked before writing",
-              "lot": "C"
+              "lot": "C",
+              "scene": "refuse",
+              "caption": "No write"
             }
           ]
         },
@@ -1274,55 +1377,73 @@
               "name": "Plan",
               "text": "Retrieve the plan and operation associated with the idempotency key.",
               "state": "Operation identified",
-              "lot": "C"
+              "lot": "C",
+              "scene": "plan",
+              "caption": "Local plan"
             },
             {
               "name": "Validation",
               "text": "Check the preconditions before starting.",
               "state": "Preconditions valid",
-              "lot": "C"
+              "lot": "C",
+              "scene": "check",
+              "caption": "State checked"
             },
             {
               "name": "Lock",
               "text": "Acquire exclusive mutation access within the documented scope.",
               "state": "Lock held",
-              "lot": "B0"
+              "lot": "B0",
+              "scene": "lock",
+              "caption": "Local lock"
             },
             {
               "name": "Temporary file",
               "text": "Write the new content under a temporary name.",
               "state": "Transfer in progress",
-              "lot": "B"
+              "lot": "B",
+              "scene": "upload",
+              "caption": "Temporary file"
             },
             {
               "name": "Verification",
               "text": "Verify the transferred bytes according to observed capabilities.",
               "state": "Content checked",
-              "lot": "B"
+              "lot": "B",
+              "scene": "verify",
+              "caption": "SHA-256 readback"
             },
             {
               "name": "Promotion",
               "text": "The server may have promoted the file before the response was lost.",
               "state": "Response lost",
-              "lot": "B"
+              "lot": "B",
+              "scene": "lost",
+              "caption": "Reply lost"
             },
             {
               "name": "Partial / unknown",
               "text": "Do not claim a definite success or failure. The journal retains the last known step.",
               "state": "Needs verification",
-              "lot": "C"
+              "lot": "C",
+              "scene": "unknown",
+              "caption": "State unknown"
             },
             {
               "name": "Reconciliation",
               "text": "Inspect remote state through a hash or reread. Without sufficient evidence, block automatic resumption.",
               "state": "Remote reconciliation",
-              "lot": "D"
+              "lot": "D",
+              "scene": "reconcile",
+              "caption": "Remote state read"
             },
             {
               "name": "Journal",
               "text": "Record the reconciled outcome, then decide whether to resume or request human action.",
               "state": "State explained",
-              "lot": "D"
+              "lot": "D",
+              "scene": "review",
+              "caption": "Outcome recorded"
             }
           ]
         },
@@ -1336,37 +1457,49 @@
               "name": "Journal",
               "text": "Retrieve the operation and local backup retained for files whose mutation was durably acknowledged.",
               "state": "Version identified",
-              "lot": "D"
+              "lot": "D",
+              "scene": "backup",
+              "caption": "Local backup"
             },
             {
               "name": "Validation",
               "text": "Apply the shared policies, then compare current state with the state left by the deployment.",
               "state": "Drift checked",
-              "lot": "D"
+              "lot": "D",
+              "scene": "check",
+              "caption": "State checked"
             },
             {
               "name": "Lock",
               "text": "Serialize restoration like every other mutation on this target.",
               "state": "Exclusive restoration",
-              "lot": "B0"
+              "lot": "B0",
+              "scene": "lock",
+              "caption": "Local lock"
             },
             {
               "name": "Temporary file",
               "text": "Prepare the previous version. If a third-party modification is detected, refuse to overwrite it.",
               "state": "Previous version prepared",
-              "lot": "D"
+              "lot": "D",
+              "scene": "restore",
+              "caption": "Staged copy"
             },
             {
               "name": "Promotion",
               "text": "Verify and then promote the restored version according to the server’s guarantees.",
               "state": "Version restored",
-              "lot": "D"
+              "lot": "D",
+              "scene": "replace",
+              "caption": "Version restored"
             },
             {
               "name": "Final journal",
               "text": "Retain the restoration report and the observed limitations.",
               "state": "Restoration documented",
-              "lot": "D"
+              "lot": "D",
+              "scene": "record",
+              "caption": "Journal updated"
             }
           ]
         }
@@ -1965,6 +2098,35 @@
           "caption": "Deterministic rendering of the optional durable workflow with stateDir. Rollback remains explicit and limited to durably acknowledged files; this diagram is not execution evidence.",
           "provenance": "Final asset produced by scripts/visuals/render_brand_assets.py with controlled geometry and copy. The historical concept prompt below is preserved verbatim as a design archive; it does not describe how this final image is produced. Pixels from the ChatGPT Image direction board are not embedded in the rendering.",
           "prompt": "Edit the referenced technical architecture illustration into its English-language counterpart. Keep the exact same architecture topology, layout, arrows, icons, trust boundary, colors, typography style, ivory background, visual proportions and project name. Replace ALL French text with the following exact English text: 'Architecture cible' -> 'Target architecture'; 'Agent IA' -> 'AI agent'; 'Moteur de contrôle local' -> 'Local control engine'; 'Politiques' -> 'Policies'; 'Plan & journal' -> 'Plan & journal'; 'Serveur distant' -> 'Remote server'; 'Configuration locale' -> 'Local configuration'. Preserve 'ftp-deploy-mcp', 'MCP stdio' and 'FTP / FTPS / SFTP' exactly. Ensure large readable English labels fit their boxes, no French words remaining, no additional labels or claims, no watermark. This is a target-concept architecture for a bilingual professional offline documentation portal; the software is not thereby claimed delivered. Widescreen output, crisp legible enterprise Visio-style diagram."
+        }
+      ],
+      "comparisons": [
+        {
+          "id": "read",
+          "before": 97488,
+          "after": 8193,
+          "title": "SFTP read",
+          "unit": "bytes",
+          "sample": "8 KiB preview",
+          "note": "To read 8 192 bytes, the server sends one extra byte to detect more content. These figures compare payloads served locally by versions 0.3.4 and 0.4.0."
+        },
+        {
+          "id": "files",
+          "before": 1888,
+          "after": 1248,
+          "title": "Small files",
+          "unit": "LSTAT calls",
+          "sample": "32 files of 4 KiB",
+          "note": "Version 0.4.0 reuses the last path check within one validation. All 131 072 bytes are still read back, just as in 0.3.4."
+        },
+        {
+          "id": "compact",
+          "before": 8085,
+          "after": 5137,
+          "title": "MCP listing",
+          "unit": "JSON bytes",
+          "sample": "50 files in French",
+          "note": "In version 0.4.0, compact shortens the text without changing structuredContent. This measures French JSON responses. Token savings depend on the client."
         }
       ]
     }

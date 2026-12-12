@@ -11,6 +11,15 @@ cards retain their own commit, run or artifact scope; historical pass counts are
 not a fresh qualification of the current release. Current distribution links and
 guarantees are maintained in the [README](../README.md) and [release guide](../docs/RELEASE.md).
 
+## Diagrams and measurements
+
+Open [the comparisons](https://alebgl77.github.io/ftp-deploy-mcp/?lang=en#benchmarks) or [the lost reply scenario](https://alebgl77.github.io/ftp-deploy-mcp/?lang=en&scenario=disconnect#flows).
+The `scenario` parameter accepts `success`, `stale`, `disconnect` and `restore`. Playback starts on request. Arrows indicate direction and a cross marks a lost reply. Local steps show no transfer. The player stops when the tab is hidden and respects reduced motion preferences.
+
+The README GIFs and HTML charts share the local measurements in `project-data.json`. The SFTP comparisons use versions 0.3.4 and 0.4.0, an 8 KiB read from a 1 MiB file and 32 verified transfers of 4 KiB each. The listing compares 50 French entries out of 500 with and without `compact` in 0.4.0. The numbers describe response sizes and checks. Transfer times and token counts depend on the environment.
+
+Regenerate both GIFs with Python and Pillow from the repository root using `python -B scripts/visuals/render_measurements.py`. The sequence stops after 4.14 seconds. Values remain visible in every frame.
+
 ## Build and open
 
 From the repository root, using Node 22, 24 or 26:

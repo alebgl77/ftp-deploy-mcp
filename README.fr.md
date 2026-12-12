@@ -100,7 +100,7 @@ aux fichiers confirmés durablement ; l'outil de base `ftp_deploy` n'a pas de ro
 
 </div>
 
-[Voir le déroulement animé (GIF)](https://raw.githubusercontent.com/alebgl77/ftp-deploy-mcp/main/assets/verified-deployment-flow-fr.gif).
+[Simuler une réponse perdue](https://alebgl77.github.io/ftp-deploy-mcp/?lang=fr&scenario=disconnect#flows) · [Voir le déroulement animé (GIF)](https://raw.githubusercontent.com/alebgl77/ftp-deploy-mcp/main/assets/verified-deployment-flow-fr.gif).
 Consultez les [notes de provenance et de génération du système visuel](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/assets/provenance/visual-system-2026-10-17.fr.md).
 
 La direction visuelle a été explorée avec ChatGPT Image ; les visuels finaux du
@@ -108,7 +108,13 @@ README sont rendus de façon déterministe. Leur
 [provenance et leurs prompts exacts](https://github.com/alebgl77/ftp-deploy-mcp/blob/main/assets/provenance/README.fr.md)
 documentent leur rôle illustratif ; ils ne constituent pas une certification.
 
-### Mesures SFTP en local
+### Gains mesurés en local
+
+<a href="https://alebgl77.github.io/ftp-deploy-mcp/?lang=fr#benchmarks"><img src="https://raw.githubusercontent.com/alebgl77/ftp-deploy-mcp/main/assets/transfer-measures-fr.gif" width="100%" alt="Mesures locales. Pour lire 8 Kio en SFTP, 97 488 octets servis passent à 8 193. Pour 32 fichiers, 1 888 appels LSTAT passent à 1 248. Pour une liste de 50 fichiers en français, 8 085 octets JSON passent à 5 137 en mode compact."></a>
+
+[Explorer les trois comparaisons](https://alebgl77.github.io/ftp-deploy-mcp/?lang=fr#benchmarks). Les deux premières comparent les versions 0.3.4 et 0.4.0 en SFTP local. La dernière compare deux réponses de la 0.4.0 avec les mêmes données structurées.
+
+#### Compression SSH
 
 Avec le même catalogue synthétique de 1 037 138 octets, la compression réduit le trafic SSH de 86 % sur un fichier JSONL. La durée médiane augmente de 37 % en local. Laissez cette option désactivée par défaut et testez-la sur votre liaison avant de l’activer.
 
