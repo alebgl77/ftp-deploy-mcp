@@ -499,12 +499,12 @@ test("CI dependency review and production SBOM are bounded and least privileged"
 
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
-  assert.equal(pkg.devDependencies["@cyclonedx/cyclonedx-npm"], "6.0.1");
+  assert.equal(pkg.devDependencies["@cyclonedx/cyclonedx-npm"], "7.0.1");
   assert.equal(pkg.dependencies["@cyclonedx/cyclonedx-npm"], undefined);
-  assert.equal(lock.packages[""].devDependencies["@cyclonedx/cyclonedx-npm"], "6.0.1");
+  assert.equal(lock.packages[""].devDependencies["@cyclonedx/cyclonedx-npm"], "7.0.1");
   assert.deepEqual(
     { version: lock.packages["node_modules/@cyclonedx/cyclonedx-npm"].version, integrity: lock.packages["node_modules/@cyclonedx/cyclonedx-npm"].integrity, dev: lock.packages["node_modules/@cyclonedx/cyclonedx-npm"].dev },
-    { version: "6.0.1", integrity: "sha512-/aU3bBC6qP6cV/qQ5SfUSygE/+2hQhwgg6sJML31/gZ96NyMvIUuwdk637H4z+LS/NryRT2kjR2wtD0qBEVVHQ==", dev: true },
+    { version: "7.0.1", integrity: "sha512-ad9Txz9j8cDrdzlqnqiNEu3axHDy/pv3RjnuaYk4sXvtZdl0GMts3TnKOE9ktg+oDHQiYjrIeZgjxkaRDq1nuA==", dev: true },
   );
 
   assert.ok(PACKAGE_FILES.every((file) => !/(?:sbom|\.cdx\.json)/i.test(file)));

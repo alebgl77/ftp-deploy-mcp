@@ -65,7 +65,7 @@ export async function loadWriter(owned, claim, supplied) {
   if (start !== bytes.length || tip.seq === 0) fail('STATE_CORRUPT', 'journal_incomplete');
   const diskHead = headRecord(decode(await io.read(headPath, 4096), limits));
   if (!encode(diskHead, limits).equals(encode(tip, limits))) fail('STATE_CORRUPT', 'head_mismatch');
-  const pinnedJournal = identity(await fs.lstat(journalPath));
+  const pinnedJournal = identity(await fs.lstat(journalPath, { bigint: true }));
   let poisoned = false;
   function healthy() { if (poisoned) fail('STATE_CORRUPT', 'writer_poisoned'); }
   async function current() {
@@ -73,8 +73,8 @@ export async function loadWriter(owned, claim, supplied) {
     const fresh = headRecord(decode(await io.read(headPath, 4096), limits));
     if (!encode(fresh, limits).equals(encode(tip, limits))) fail('STATE_BUSY', 'stale_writer');
     await io.guard(journalPath);
-    const stat = await fs.lstat(journalPath);
-    if (!stat.isFile() || stat.isSymbolicLink() || identity(stat) !== pinnedJournal || stat.size !== tip.byte_length) fail('STATE_CORRUPT', 'journal_identity');
+    const stat = await fs.lstat(journalPath, { bigint: true });
+    if (!stat.isFile() || stat.isSymbolicLink() || identity(stat) !== pinnedJournal || stat.size !== BigInt(tip.byte_length)) fail('STATE_CORRUPT', 'journal_identity');
   }
   function allocationFor(fileIndex, expected) {
     integer(fileIndex, limits.maxPlanFiles - 1);
@@ -108,7 +108,7 @@ export async function loadWriter(owned, claim, supplied) {
         let handle, error;
         try {
           handle = await io.open(journalPath, 'r+', 'journal_open');
-          if (identity(await handle.stat()) !== pinnedJournal) fail('STATE_CORRUPT', 'journal_identity');
+          if (identity(await handle.stat({ bigint: true })) !== pinnedJournal) fail('STATE_CORRUPT', 'journal_identity');
           await io.write(handle, next.bytes, tip.byte_length, 'journal_write');
           await io.sync(handle, 'journal_sync');
         } catch (failure) { error = failure; }
@@ -137,7 +137,7 @@ export async function loadWriter(owned, claim, supplied) {
         let written = 0, accepted = 0, error, sink, aborted, writeError;
         const pendingWrites = new Set();
         try {
-          const pin = identity(await handle.stat()), digest = createHash('sha256');
+          const pin = identity(await handle.stat({ bigint: true })), digest = createHash('sha256');
           sink = new Writable({ highWaterMark: 65536, write(chunk, _encoding, callback) {
             const writing = (async () => {
               checkSignal(io.signal);
@@ -175,7 +175,7 @@ export async function loadWriter(owned, claim, supplied) {
           if (error) throw error;
           checkSignal(io.signal);
           if (written !== reserved.expectedBytes || digest.digest('hex') !== reserved.expectedSha256) fail('STATE_CORRUPT', 'backup_digest');
-          if (identity(await fs.lstat(file)) !== pin) fail('STATE_CORRUPT', 'backup_identity');
+          if (identity(await fs.lstat(file, { bigint: true })) !== pin) fail('STATE_CORRUPT', 'backup_identity');
           await io.sync(handle, 'backup_sync');
         } catch (failure) { error ??= failure; }
         finally {
@@ -200,8 +200,8 @@ export async function loadWriter(owned, claim, supplied) {
         const handle = await io.open(file, 'r', 'backup_read_open'); let error, pin;
         const digest = createHash('sha256'); let bytes = 0;
         try {
-          const stat = await handle.stat(); pin = identity(stat);
-          if (stat.size !== reserved.expectedBytes) fail('STATE_CORRUPT', 'backup_size');
+          const stat = await handle.stat({ bigint: true }); pin = identity(stat);
+          if (stat.size !== BigInt(reserved.expectedBytes)) fail('STATE_CORRUPT', 'backup_size');
           while (true) {
             checkSignal(io.signal);
             const buffer = Buffer.alloc(Math.min(65536, reserved.expectedBytes - bytes + 1));
@@ -213,7 +213,7 @@ export async function loadWriter(owned, claim, supplied) {
           }
           if (bytes !== reserved.expectedBytes || digest.digest('hex') !== reserved.expectedSha256) fail('STATE_CORRUPT', 'backup_digest');
           await io.guard(file);
-          if (identity(await fs.lstat(file)) !== pin) fail('STATE_CORRUPT', 'backup_identity');
+          if (identity(await fs.lstat(file, { bigint: true })) !== pin) fail('STATE_CORRUPT', 'backup_identity');
         } catch (failure) { error = failure; }
         if (error) { try { await io.close(handle, 'backup_read_close'); } catch {} throw error; }
         let closed = false, closing, active;
@@ -222,8 +222,8 @@ export async function loadWriter(owned, claim, supplied) {
           async revalidate() {
             try {
               if (closed) fail('STATE_BUSY', 'backup_closed'); await io.guard(file);
-              const stat = await fs.lstat(file);
-              if (identity(stat) !== pin || stat.size !== bytes) fail('STATE_CORRUPT', 'backup_identity');
+              const stat = await fs.lstat(file, { bigint: true });
+              if (identity(stat) !== pin || stat.size !== BigInt(bytes)) fail('STATE_CORRUPT', 'backup_identity');
             }
             catch (error) { throw safeFailure(error, 'backup_identity'); }
           },
